@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ovitrampas JS6 </title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <script crossorigin src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-is@18.2.0/umd/react-is.production.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone@7.23.0/babel.min.js"></script>
+    
+    <script src="https://unpkg.com/recharts@2.1.9/umd/Recharts.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; background-color: #020617; color: #e2e8f0; overflow-x: hidden; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .leaflet-popup-content-wrapper { background-color: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 0.75rem; }
+        .leaflet-popup-tip { background-color: #0f172a; border-bottom: 1px solid #334155; border-right: 1px solid #334155; }
+        .leaflet-container { background: #020617; outline: 0; transition: background-color 0.3s ease; }
+
+        /* --- ESTILOS DE HOTSPOTS RADIALES --- */
+        .hotspot-marker {
+            border-radius: 50%;
+            pointer-events: none; 
+        }
+        .hotspot-crítico {
+            background: radial-gradient(circle, rgba(244,63,94,1) 0%, rgba(244,63,94,0.6) 40%, rgba(244,63,94,0) 70%);
+            box-shadow: 0 0 20px rgba(244,63,94,0.5);
+        }
+        .hotspot-alto {
+            background: radial-gradient(circle, rgba(251,146,60,1) 0%, rgba(251,146,60,0.6) 40%, rgba(251,146,60,0) 70%);
+            box-shadow: 0 0 15px rgba(251,146,60,0.4);
+        }
+        .hotspot-bajo {
+            background: radial-gradient(circle, rgba(8,145,178,1) 0%, rgba(8,145,178,0.6) 40%, rgba(8,145,178,0) 70%);
+            box-shadow: 0 0 10px rgba(8,145,178,0.3);
+        }
+        .leaflet-div-icon {
+            background: transparent;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- ESCUDO ANTI-COLAPSOS (ERROR BOUNDARY) ---
+        class ErrorBoundary extends React.Component {
+            constructor(props) {
+                super(props);
+                this.state = { hasError: false, errorInfo: null };
+            }
+            static getDerivedStateFromError(error) {
+                return { hasError: true, errorInfo: error };
+            }
+            componentDidCatch(error, errorInfo) {
+                console.error("Falla Crítica Interceptada:", error, errorInfo);
+            }
+            render() {
+                if (this.state.hasError) {
+                    return (
+                        <div className="h-screen w-full bg-slate-950 flex flex-col items-center justify-center text-center p-6">
+                            <i className="fa-solid fa-triangle-exclamation text-rose-500 text-6xl mb-6"></i>
+                            <h1 className="text-3xl font-black text-white mb-4">El Sistema Interceptó un Error</h1>
+                            <p className="text-slate-400 mb-6 max-w-lg">Ocurrió un problema de memoria o de procesamiento al leer los datos. Por favor, toma captura de este error y recarga la página.</p>
+                            <div className="bg-slate-900 p-4 rounded-lg border border-rose-500/30 text-rose-400 font-mono text-xs max-w-2xl overflow-auto text-left mb-8">
+                                {this.state.errorInfo && this.state.errorInfo.toString()}
+                            </div>
+                            <button onClick={() => window.location.reload()} className="px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl shadow-lg transition-all">
+                                <i className="fa-solid fa-rotate-right"></i> Reiniciar Plataforma
+                            </button>
+                        </div>
+                    );
+                }
+                return this.props.children; 
+            }
+        }
+
+        // --- ENLACES DE GOOGLE SHEETS EN VIVO ---
+        const GEO_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaICLfEhy8zhFI2eoY1hygCKY7Dcg4PPyTEPWL_1kEz-_qO3WMER0WP4xE08pUeh7kH2QK0VZ7dEEg/pub?gid=0&single=true&output=csv';
+        const DATA_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaICLfEhy8zhFI2eoY1hygCKY7Dcg4PPyTEPWL_1kEz-_qO3WMER0WP4xE08pUeh7kH2QK0VZ7dEEg/pub?gid=1093579226&single=true&output=csv';
+        const HECTARES_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaICLfEhy8zhFI2eoY1hygCKY7Dcg4PPyTEPWL_1kEz-_qO3WMER0WP4xE08pUeh7kH2QK0VZ7dEEg/pub?gid=1074577602&single=true&output=csv';
+        const ACTIONS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaICLfEhy8zhFI2eoY1hygCKY7Dcg4PPyTEPWL_1kEz-_qO3WMER0WP4xE08pUeh7kH2QK0VZ7dEEg/pub?gid=1158730377&single=true&output=csv';
+
+        // --- DICCIONARIO HISTORICO AÑO PASADO ---
+        const HISTORICO_PHMR_ANIO_PASADO = {
+            "1": 54.22, "2": 81.68, "3": 40.23, "4": 23.43, "5": 18.19, "6": 28.03, "7": 21.23, "8": 26.35, "9": 22.45, "10": 34.31,
+            "11": 31.80, "12": 35.65, "13": 47.81, "14": 51.45, "15": 47.19, "16": 58.67, "17": 62.56, "18": 56.94, "19": 63.12, "20": 73.73,
+            "21": 91.83, "22": 118.26, "23": 218.25, "24": 284.61, "25": 203.07, "26": 144.67, "27": 98.42, "28": 82.38, "29": 172.87, "30": 131.57,
+            "31": 35.27, "32": 73.45, "33": 63.10, "34": 43.64, "35": 40.30, "36": 98.26, "37": 100.27, "38": 123.23, "39": 230.38, "40": 426.86,
+            "41": 332.71, "42": 204.35, "43": 273.53, "44": 346.11, "45": 148.97, "46": 114.03, "47": 95.66, "48": 189.97, "49": 43.51, "50": 39.90,
+            "51": 45.45, "52": 46.48, "53": 77.23
+        };
+
+        // --- DICCIONARIO PHMP (PROMEDIO DE HUEVOS POR MANZANA POSITIVA) 2024 ---
+        const HISTORICO_PHMP_2024 = {
+            "1": 39.83, "2": 39.29, "3": 30.89, "4": 31.07, "5": 33.02, "6": 24.26, "7": 27.68, "8": 32.75, "9": 44.76, "10": 51.65,
+            "11": 92.30, "12": 88.77, "13": 54.31, "14": 109.28, "15": 212.18, "16": 162.95, "17": 111.15, "18": 117.23, "19": 286.55, "20": 260.01,
+            "21": 200.58, "22": 58.82, "23": 60.90, "24": 222.21, "25": 209.91, "26": 105.77, "27": 224.61, "28": 320.59, "29": 305.19, "30": 311.67,
+            "31": 253.78, "32": 268.77, "33": 167.72, "34": 121.72, "35": 91.15, "36": 54.33, "37": 110.82, "38": 225.71, "39": 168.19, "40": 259.93,
+            "41": 208.27, "42": 169.24, "43": 163.13, "44": 172.64, "45": 279.44, "46": 206.29
+        };
+
+        const { useState, useEffect, useMemo, useRef } = React;
+        const { ScatterChart, Scatter, ZAxis, XAxis, YAxis, Tooltip: RechartsTooltip, ResponsiveContainer, Cell, LineChart, Line, AreaChart, Area, CartesianGrid, Legend } = window.Recharts;
+
+        // --- FUNCIONES EXTRAÍDAS PARA OPTIMIZAR RENDIMIENTO ---
+        const CustomTrendDot = (props) => {
+            const { cx, cy, payload, dataKey } = props;
+            if (!payload) return null;
+            
+            if (dataKey === "PHMR_Sector" && payload.hasAction && payload.accionInfo) {
+                const actionName = payload.accionInfo.accion.toLowerCase();
+                const isTermo = actionName.includes('termo');
+                const color = isTermo ? '#f97316' : '#a855f7'; 
+                const letter = isTermo ? 'T' : 'N';
+                const appNumber = payload.accionInfo.aplicacion;
+                
+                return (
+                    <g>
+                        <circle cx={cx} cy={cy} r={12} fill={color} stroke="#020617" strokeWidth={2} />
+                        <text x={cx} y={cy} textAnchor="middle" dy={4} fill="#fff" fontSize={11} fontWeight="black">{letter}{appNumber}</text>
+                        <text x={cx} y={cy - 18} textAnchor="middle" fill={color} fontSize={10} fontWeight="bold">{isTermo ? 'Termonebulización' : 'Nebulización'}</text>
+                    </g>
+                );
+            }
+            
+            if (dataKey === "PHMR_Sector" && payload.PHMR_Sector !== null) {
+                return <circle cx={cx} cy={cy} r={6} fill="#f43f5e" stroke="#020617" strokeWidth={2} />;
+            }
+            return null;
+        };
+
+        const CustomTrendTooltip = ({ active, payload, label }) => {
+            if (active && payload && payload.length) {
+                const data = payload[0].payload;
+                return (
+                    <div className="bg-slate-900 border border-slate-700 p-3 rounded-xl shadow-2xl text-xs z-50 max-w-[200px] sm:max-w-none">
+                        <p className="text-white font-bold mb-2 border-b border-slate-700 pb-1 text-sm">{label}</p>
+                        {payload.map(entry => (
+                            entry.value !== null && entry.value !== undefined && (
+                                <p key={entry.dataKey} style={{color: entry.color}} className="font-semibold my-1 text-sm">
+                                    {entry.name}: {entry.value}
+                                </p>
+                            )
+                        ))}
+                        
+                        {data.hasAction && data.accionInfo && (
+                            <div className="mt-3 pt-2 border-t border-slate-700 bg-slate-800/80 p-2.5 rounded-lg border-l-4 border-l-cyan-400">
+                                <p className="text-cyan-400 font-bold mb-1.5"><i className="fa-solid fa-truck-fast"></i> Acción Operativa</p>
+                                <p className="text-slate-300"><b>Tipo:</b> {data.accionInfo.accion}</p>
+                                <p className="text-slate-300"><b>Aplicación N°:</b> <span className="bg-slate-950 px-1.5 py-0.5 rounded border border-slate-700 text-white font-bold">{data.accionInfo.aplicacion}</span></p>
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+            return null;
+        };
+
+        const splitCSVRowSafe = (row) => {
+            // Separa por comas, ignorando las comas dentro de las comillas dobles
+            return row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(col => col.replace(/^"|"$/g, '').trim());
+        };
+
+        // --- COMPONENTE DEL MAPA REAL (LEAFLET) ---
+        function MapaInteractivo({ data, onMarkerClick, mapStyle, isFullscreen, maxHuevos, sectorToFocus }) {
+            const mapRef = useRef(null);
+            const mapInstance = useRef(null);
+            const tileLayerInstance = useRef(null);
+            const markerGroupInstance = useRef(null);
+            const heatLayerInstance = useRef(null);
+
+            useEffect(() => {
+                if (!mapInstance.current && mapRef.current) {
+                    mapInstance.current = L.map(mapRef.current, {
+                        zoomControl: true,
+                        attributionControl: false 
+                    }).setView([25.68, -100.18], 13);
+                    
+                    markerGroupInstance.current = L.layerGroup().addTo(mapInstance.current);
+                }
+
+                return () => {
+                    if (mapInstance.current) {
+                        mapInstance.current.remove();
+                        mapInstance.current = null;
+                    }
+                };
+            }, []);
+
+            useEffect(() => {
+                if (mapInstance.current) {
+                    setTimeout(() => {
+                        if (mapInstance.current && mapRef.current && mapRef.current.clientWidth > 0 && mapRef.current.clientHeight > 0) {
+                            mapInstance.current.invalidateSize();
+                        }
+                    }, 300);
+                }
+            }, [isFullscreen]);
+
+            useEffect(() => {
+                if (!mapInstance.current) return;
+                
+                if (tileLayerInstance.current) {
+                    mapInstance.current.removeLayer(tileLayerInstance.current);
+                }
+
+                let url = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+                let bgColor = '#020617'; 
+
+                if (mapStyle === 'claro') {
+                    url = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+                    bgColor = '#f8fafc'; 
+                } else if (mapStyle === 'satelite') {
+                    url = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+                    bgColor = '#111111'; 
+                } else if (mapStyle === 'calles') {
+                    url = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+                    bgColor = '#f4f4f4'; 
+                }
+
+                if (mapRef.current) {
+                    mapRef.current.style.backgroundColor = bgColor;
+                }
+
+                tileLayerInstance.current = L.tileLayer(url, {
+                    subdomains: 'abcd',
+                    maxZoom: 19,
+                    crossOrigin: true 
+                }).addTo(mapInstance.current);
+            }, [mapStyle]);
+
+            useEffect(() => {
+                if (sectorToFocus && mapInstance.current && data && data.length > 0) {
+                    const sectorPoints = data.filter(p => `${p.municipio} - Sector ${p.sector}` === sectorToFocus);
+                    if (sectorPoints.length > 0) {
+                        const bounds = L.latLngBounds();
+                        sectorPoints.forEach(p => {
+                            if (p.y && p.x) bounds.extend([p.y, p.x]);
+                        });
+                        if (bounds.isValid()) {
+                            mapInstance.current.flyToBounds(bounds, { maxZoom: 16, padding: [40, 40], duration: 1.5 });
+                        }
+                    }
+                }
+            }, [sectorToFocus, data]);
+
+            useEffect(() => {
+                let isMounted = true;
+
+                if (heatLayerInstance.current && mapInstance.current) {
+                    mapInstance.current.removeLayer(heatLayerInstance.current);
+                    heatLayerInstance.current = null;
+                }
+                if (markerGroupInstance.current) {
+                    markerGroupInstance.current.clearLayers(); 
+                }
+
+                if (data && data.length > 0 && mapInstance.current && markerGroupInstance.current) {
+                    const bounds = L.latLngBounds();
+                    const heatData = [];
+                    
+                    data.forEach(punto => {
+                        if (punto.y && punto.x) {
+                            heatData.push([punto.y, punto.x, punto.huevos]);
+
+                            const marker = L.circleMarker([punto.y, punto.x], {
+                                radius: 15,
+                                color: 'transparent',
+                                fillColor: 'transparent',
+                                fillOpacity: 0
+                            }).addTo(markerGroupInstance.current);
+
+                            const colorHex = punto.sectorRiesgo === 'Crítico' ? '#f43f5e' : punto.sectorRiesgo === 'Alto' ? '#fb923c' : '#0891b2';
+
+                            const popupContent = `
+                                <div style="font-family: sans-serif; min-width: 150px;">
+                                    <p style="font-weight: bold; color: #22d3ee; margin: 0 0 4px 0; border-bottom: 1px solid #334155; padding-bottom: 4px;">Ovitrampa: ${punto.id}</p>
+                                    <p style="font-size: 11px; margin: 0 0 2px 0;">S: ${punto.sector} | M: ${punto.manzana} ${punto.hectareas ? `| Ha: ${punto.hectareas}` : ''}</p>
+                                    <p style="font-size: 11px; margin: 0 0 4px 0; color: ${colorHex}; font-weight: bold;">Riesgo Sector: ${punto.sectorRiesgo}</p>
+                                    <p style="font-size: 12px; margin: 0;">Huevos Trampa: <b>${punto.huevos}</b></p>
+                                </div>
+                            `;
+                            marker.bindPopup(popupContent);
+                            marker.on('click', () => { if(onMarkerClick) onMarkerClick(punto); });
+                            
+                            if (!sectorToFocus) bounds.extend([punto.y, punto.x]);
+                        }
+                    });
+                    
+                    const createAndAddHeatLayer = () => {
+                        if (!isMounted || !mapInstance.current) return;
+                        
+                        const size = mapInstance.current.getSize();
+                        if (size.x === 0 || size.y === 0) {
+                            setTimeout(createAndAddHeatLayer, 100);
+                            return;
+                        }
+
+                        if (heatLayerInstance.current) {
+                            mapInstance.current.removeLayer(heatLayerInstance.current);
+                        }
+
+                        heatLayerInstance.current = L.heatLayer(heatData, {
+                            radius: 25,
+                            blur: 35,
+                            maxZoom: 15,
+                            max: maxHuevos > 0 ? maxHuevos : 1, 
+                            gradient: {
+                                0.2: '#4a0082', 0.4: '#c80064', 0.6: '#ff0000', 0.8: '#ff8c00', 1.0: '#ffff88'  
+                            }
+                        }).addTo(mapInstance.current);
+
+                        if (bounds.isValid() && !sectorToFocus) {
+                            mapInstance.current.fitBounds(bounds, { padding: [30, 30] });
+                        }
+                    };
+
+                    createAndAddHeatLayer();
+                }
+
+                return () => {
+                    isMounted = false;
+                };
+            }, [data, maxHuevos, sectorToFocus, onMarkerClick]);
+
+            return <div ref={mapRef} style={{ width: '100%', height: '100%', borderRadius: isFullscreen ? '0' : '0.75rem', zIndex: 1 }}></div>;
+        }
+
+        // --- SISTEMA PRINCIPAL ---
+        function CentroInteligenciaVectorial() {
+            const [activeTab, setActiveTab] = useState('upload'); 
+            
+            const [geoCatalog, setGeoCatalog] = useState({}); 
+            const [hectareasCatalog, setHectareasCatalog] = useState({}); 
+            const [actionsCatalog, setActionsCatalog] = useState({}); 
+            const [isGeoLoaded, setIsGeoLoaded] = useState(false);
+            
+            const [isSyncing, setIsSyncing] = useState(true);
+            const [syncMessage, setSyncMessage] = useState('Iniciando sincronización...');
+            const [syncError, setSyncError] = useState(null);
+            const [manualMode, setManualMode] = useState(false);
+
+            const [mapStyle, setMapStyle] = useState('oscuro');
+            const [riskFilter, setRiskFilter] = useState('Todos');
+            const [isFullscreen, setIsFullscreen] = useState(false); 
+
+            const [historialSemanas, setHistorialSemanas] = useState({});
+            const [semanaActual, setSemanaActual] = useState(null);
+
+            const [selectedHotspot, setSelectedHotspot] = useState(null);
+            const [mapViewMode, setMapViewMode] = useState('puntos'); 
+            const [sectorToFocus, setSectorToFocus] = useState(null);
+            
+            const [trendSector, setTrendSector] = useState('Global');
+
+            const mapContainerRef = useRef(null);
+            const chartContainerRef = useRef(null);
+
+            const fetchSafe = async (url) => {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) return "";
+                    return await response.text();
+                } catch (e) {
+                    console.warn("Fallo leve ignorado en URL:", url);
+                    return "";
+                }
+            };
+
+            const fetchGoogleSheetsData = async () => {
+                setIsSyncing(true);
+                setSyncError(null);
+                
+                try {
+                    setSyncMessage('Descargando bases de datos en paralelo...');
+                    
+                    const [actText, haText, geoText, dataText] = await Promise.all([
+                        fetchSafe(ACTIONS_URL),
+                        fetchSafe(HECTARES_URL),
+                        fetchSafe(GEO_URL),
+                        fetchSafe(DATA_URL)
+                    ]);
+
+                    if (!geoText || !dataText) {
+                        throw new Error("No se pudo acceder a los datos base (Padrón o Lecturas). El documento puede estar restringido o vacío.");
+                    }
+                    
+                    setSyncMessage('Procesando datos epidemiológicos...');
+
+                    setTimeout(() => {
+                        try {
+                            if(actText) setActionsCatalog(parseActionsCSV(actText));
+                            if(haText) setHectareasCatalog(parseHectaresCSV(haText));
+                            
+                            const catalog = parseGeoCSV(geoText);
+                            setGeoCatalog(catalog);
+                            setIsGeoLoaded(true);
+
+                            parseReadingsCSV(dataText, catalog);
+                            
+                            setIsSyncing(false);
+                            setTimeout(() => setActiveTab('tendencias'), 100); 
+                        } catch(e) {
+                            console.error(e);
+                            setSyncError("Error al procesar el archivo CSV: " + e.message);
+                            setIsSyncing(false);
+                        }
+                    }, 50);
+
+                } catch (error) {
+                    console.error("Error sincronizando:", error);
+                    setSyncError(error.message || "Error de conexión de red o bloqueado por firewall.");
+                    setIsSyncing(false);
+                }
+            };
+
+            useEffect(() => {
+                if (!manualMode) {
+                    fetchGoogleSheetsData();
+                }
+            }, [manualMode]);
+
+            // --- PARSERS DE CSV CON EXPRESIÓN REGULAR SEGURA ---
+            const parseActionsCSV = (csvText) => {
+                const cleanText = csvText.replace(/[\r]/g, ''); 
+                const rows = cleanText.split('\n');
+                if(rows.length <= 1) return {};
+                
+                let headerRowIndex = 0;
+                for(let i=0; i<Math.min(30, rows.length); i++){
+                    const rowLower = rows[i].toLowerCase();
+                    if(rowLower.includes('sector') && (rowLower.includes('semana') || rowLower.includes('se '))) {
+                        headerRowIndex = i; break;
+                    }
+                }
+                
+                const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
+                const secIdx = headers.findIndex(h => h === 'sector' || h.includes('sector'));
+                const semIdx = headers.findIndex(h => h === 'semana' || h.includes('semana') || h === 'se' || h.includes('epidemiologica'));
+                const actIdx = headers.findIndex(h => h.includes('accion') || h.includes('tipo') || h.includes('actividad') || h.includes('nebu'));
+                const appIdx = headers.findIndex(h => h.includes('aplicacion') || h.includes('num') || h.includes('vuelta') || h.includes('ciclo'));
+                const muniIdx = headers.findIndex(h => h.includes('municipio') || h.includes('localidad'));
+                
+                const catalog = {};
+                if (secIdx !== -1 && semIdx !== -1) {
+                    for(let i = headerRowIndex + 1; i < rows.length; i++) {
+                        const cols = splitCSVRowSafe(rows[i]);
+                        if(cols.length > Math.max(secIdx, semIdx)) {
+                            const muniRaw = muniIdx !== -1 ? (cols[muniIdx] || '').toLowerCase() : 'cadereyta';
+                            if (muniRaw.includes('cadereyta') || muniIdx === -1) {
+                                const sectorRaw = cols[secIdx];
+                                const semanaRaw = cols[semIdx];
+                                const sector = isNaN(parseInt(sectorRaw, 10)) ? sectorRaw : parseInt(sectorRaw, 10).toString();
+                                const semana = isNaN(parseInt(semanaRaw, 10)) ? semanaRaw : parseInt(semanaRaw, 10).toString();
+                                
+                                const rawAction = actIdx !== -1 ? (cols[actIdx] || '').toLowerCase() : '';
+                                let accion = 'Nebulización'; 
+                                if (rawAction.includes('termo')) {
+                                    accion = 'Termonebulización';
+                                } else if (rawAction.includes('nebu')) {
+                                    accion = 'Nebulización';
+                                } else if (rawAction !== '') {
+                                    accion = rawAction.charAt(0).toUpperCase() + rawAction.slice(1);
+                                }
+                                
+                                const aplicacion = appIdx !== -1 ? (cols[appIdx] || '1') : '1';
+                                
+                                if(sector && semana) {
+                                    catalog[`${sector}-${semana}`] = { accion, aplicacion };
+                                }
+                            }
+                        }
+                    }
+                }
+                return catalog;
+            };
+
+            const parseHectaresCSV = (csvText) => {
+                const cleanText = csvText.replace(/[\r]/g, '');
+                const rows = cleanText.split('\n');
+                if(rows.length <= 1) return {};
+                
+                let headerRowIndex = 0;
+                for(let i=0; i<Math.min(30, rows.length); i++){
+                    const rowLower = rows[i].toLowerCase();
+                    if(rowLower.includes('sector') && rowLower.includes('manzana')) {
+                        headerRowIndex = i; break;
+                    }
+                }
+                
+                const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
+                const secIdx = headers.findIndex(h => h.includes('sector'));
+                const mznIdx = headers.findIndex(h => h.includes('manzana') || h.includes('mzn'));
+                const haIdx = headers.findIndex(h => h.includes('hectarea') || h.includes('hectárea') || h.includes('ha') || h.includes('superficie'));
+                
+                const catalog = {};
+                if (secIdx !== -1 && mznIdx !== -1 && haIdx !== -1) {
+                    for(let i = headerRowIndex + 1; i < rows.length; i++) {
+                        const cols = splitCSVRowSafe(rows[i]);
+                        if(cols.length > Math.max(secIdx, mznIdx, haIdx)) {
+                            const sectorRaw = cols[secIdx];
+                            const manzanaRaw = cols[mznIdx];
+                            const haRaw = cols[haIdx];
+                            
+                            const sector = isNaN(parseInt(sectorRaw, 10)) ? sectorRaw : parseInt(sectorRaw, 10).toString();
+                            const manzana = isNaN(parseInt(manzanaRaw, 10)) ? manzanaRaw : parseInt(manzanaRaw, 10).toString();
+                            const ha = parseFloat(haRaw);
+                            
+                            if(sector && manzana && !isNaN(ha)) {
+                                catalog[`${sector}-${manzana}`] = ha;
+                            }
+                        }
+                    }
+                }
+                return catalog;
+            };
+
+            const parseGeoCSV = (csvText) => {
+                const cleanText = csvText.replace(/[\r]/g, '');
+                const rows = cleanText.split('\n');
+                let headerRowIndex = 0;
+                for (let i = 0; i < Math.min(30, rows.length); i++) {
+                    const rowLower = rows[i].toLowerCase();
+                    if (rowLower.includes('ovitrampa') || rowLower.includes('clave') || rowLower.includes('lat') || rowLower.includes('posicion_x')) {
+                        headerRowIndex = i;
+                        break;
+                    }
+                }
+                const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
+                const xIdx = headers.findIndex(h => h === 'pocision_x' || h === 'posicion_x' || h === 'x' || h.includes('long'));
+                const yIdx = headers.findIndex(h => h === 'pocision_y' || h === 'posicion_y' || h === 'y' || h.includes('lat'));
+                
+                let oviIdx = headers.findIndex(h => h === 'ovitrampa');
+                if (oviIdx === -1) oviIdx = headers.findIndex(h => h.includes('ovitrampa'));
+                if (oviIdx === -1) oviIdx = headers.findIndex(h => h.includes('clave'));
+                
+                const catalog = {};
+                for(let i = headerRowIndex + 1; i < rows.length; i++) {
+                    const cols = splitCSVRowSafe(rows[i]);
+                    if(cols.length > Math.max(xIdx, yIdx, oviIdx) && oviIdx !== -1) {
+                        const rawId = cols[oviIdx];
+                        const id = isNaN(parseInt(rawId, 10)) ? rawId : parseInt(rawId, 10).toString();
+                        const x = parseFloat((cols[xIdx] || '').replace(',', '.'));
+                        const y = parseFloat((cols[yIdx] || '').replace(',', '.'));
+                        
+                        if(id && !isNaN(x) && !isNaN(y)) catalog[id] = { x, y };
+                    }
+                }
+                return catalog;
+            };
+
+            const parseReadingsCSV = (csvText, catalog) => {
+                const cleanText = csvText.replace(/[\r]/g, '');
+                const rows = cleanText.split('\n');
+                if(rows.length <= 1) throw new Error("El archivo de Lecturas está vacío.");
+                
+                let headerRowIndex = -1;
+                for (let i = 0; i < Math.min(30, rows.length); i++) {
+                    const rowLower = rows[i].toLowerCase();
+                    if (rowLower.includes('ovitrampa') && rowLower.includes('huevecillos') && rowLower.includes('semana epidemiologica')) {
+                        headerRowIndex = i;
+                        break;
+                    }
+                }
+
+                if (headerRowIndex === -1) {
+                    throw new Error("⚠️ Formato incorrecto. Asegúrate de que el documento de lecturas tenga las columnas 'Ovitrampa', 'Huevecillos' y 'Semana Epidemiologica'.");
+                }
+
+                const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
+                
+                const oviIdx = headers.findIndex(h => h === 'ovitrampa');
+                const huevosIdx = headers.findIndex(h => h === 'huevecillos');
+                const sectorIdx = headers.findIndex(h => h === 'sector');
+                const mznIdx = headers.findIndex(h => h === 'manzana');
+                const muniIdx = headers.findIndex(h => h === 'municipio');
+                const semIdx = headers.findIndex(h => h === 'semana epidemiologica');
+
+                const weeksData = {};
+
+                for(let i = headerRowIndex + 1; i < rows.length; i++) {
+                    const cols = splitCSVRowSafe(rows[i]);
+                    if(oviIdx !== -1 && huevosIdx !== -1 && cols.length > Math.max(oviIdx, huevosIdx)) {
+                        const rawId = cols[oviIdx];
+                        const id = isNaN(parseInt(rawId, 10)) ? rawId : parseInt(rawId, 10).toString();
+                        const huevosStr = cols[huevosIdx];
+                        
+                        if(!id || huevosStr === undefined || huevosStr === '') continue;
+                        
+                        const huevos = parseInt(huevosStr, 10);
+                        if(isNaN(huevos)) continue;
+                        
+                        const semanaRaw = semIdx !== -1 ? cols[semIdx] : 'S/N';
+                        const semana = (semanaRaw && semanaRaw !== '') ? semanaRaw : 'S/N';
+
+                        if (!weeksData[semana]) {
+                            weeksData[semana] = {
+                                mergedData: [], totalHuevos: 0, positivas: 0, leidas: 0, manzanasTracker: {}, sectoresTracker: {}
+                            };
+                        }
+
+                        const weekObj = weeksData[semana];
+                        
+                        weekObj.leidas++;
+                        if (huevos > 0) weekObj.positivas++;
+                        weekObj.totalHuevos += huevos;
+
+                        const sectorRaw = sectorIdx !== -1 ? cols[sectorIdx] : 'S/N';
+                        const manzanaRaw = mznIdx !== -1 ? cols[mznIdx] : 'S/N';
+                        const muni = muniIdx !== -1 ? cols[muniIdx] : 'Sector';
+                        
+                        const sector = isNaN(parseInt(sectorRaw, 10)) ? sectorRaw : parseInt(sectorRaw, 10).toString();
+                        const manzana = isNaN(parseInt(manzanaRaw, 10)) ? manzanaRaw : parseInt(manzanaRaw, 10).toString();
+
+                        const mznKey = `${sector}-${manzana}`;
+                        if (!weekObj.manzanasTracker[mznKey]) weekObj.manzanasTracker[mznKey] = { huevos: 0, positivas: 0 };
+                        weekObj.manzanasTracker[mznKey].huevos += huevos;
+                        if (huevos > 0) weekObj.manzanasTracker[mznKey].positivas++;
+
+                        const secKey = `${muni} - Sector ${sector}`;
+                        if (!weekObj.sectoresTracker[secKey]) weekObj.sectoresTracker[secKey] = { nombre: secKey, municipio: muni, sector: sector, huevos: 0, positivas: 0, leidas: 0, manzanasSet: new Set() };
+                        weekObj.sectoresTracker[secKey].leidas++;
+                        weekObj.sectoresTracker[secKey].huevos += huevos;
+                        if (huevos > 0) weekObj.sectoresTracker[secKey].positivas++;
+                        weekObj.sectoresTracker[secKey].manzanasSet.add(manzana);
+
+                        const geo = catalog[id];
+                        if (geo) {
+                            weekObj.mergedData.push({ id, municipio: muni, sector, manzana, x: geo.x, y: geo.y, huevos });
+                        }
+                    }
+                }
+
+                const newHistorial = {};
+                let maxSemana = 0;
+
+                Object.keys(weeksData).forEach(semana => {
+                    const weekObj = weeksData[semana];
+                    const manzanasRevisadas = Object.keys(weekObj.manzanasTracker).length;
+                    const manzanasPositivas = Object.values(weekObj.manzanasTracker).filter(m => m.positivas > 0).length;
+
+                    const datosSectorArray = Object.values(weekObj.sectoresTracker).map(s => {
+                        const pho = s.positivas > 0 ? (s.huevos / s.positivas).toFixed(1) : 0;
+                        const phmr = s.manzanasSet.size > 0 ? (s.huevos / s.manzanasSet.size).toFixed(1) : 0; 
+                        const riesgo = parseFloat(phmr) > 50 ? 'Crítico' : parseFloat(phmr) > 20 ? 'Alto' : 'Bajo';
+                        
+                        const topManzanas = Array.from(s.manzanasSet).map(mzn => {
+                            const mznKey = `${s.sector}-${mzn}`;
+                            return { manzana: mzn, huevos: weekObj.manzanasTracker[mznKey].huevos };
+                        }).sort((a,b) => b.huevos - a.huevos).slice(0, 3); 
+
+                        return { ...s, pho: parseFloat(pho), phmr: parseFloat(phmr), riesgoNivel: riesgo, manzanasUnicas: s.manzanasSet.size, topManzanas };
+                    }).sort((a, b) => b.phmr - a.phmr);
+
+                    const calcPHMRGlobal = manzanasRevisadas > 0 ? (weekObj.totalHuevos / manzanasRevisadas).toFixed(1) : 0;
+
+                    newHistorial[semana] = {
+                        gridData: weekObj.mergedData,
+                        statsGlobales: {
+                            ovitrampasRevisadas: weekObj.leidas,
+                            ovitrampasPositivas: weekObj.positivas,
+                            totalHuevos: weekObj.totalHuevos,
+                            manzanasRevisadas: manzanasRevisadas,
+                            manzanasPositivas: manzanasPositivas,
+                            semanaEpidemiologica: semana,
+                            phmrGlobal: parseFloat(calcPHMRGlobal)
+                        },
+                        datosPorSector: datosSectorArray
+                    };
+
+                    if (semana !== 'S/N' && parseInt(semana) > maxSemana) {
+                        maxSemana = parseInt(semana);
+                    }
+                });
+
+                setHistorialSemanas(newHistorial);
+                if (maxSemana > 0) setSemanaActual(maxSemana.toString());
+            };
+
+            const handleManualGeoUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    try {
+                        const catalog = parseGeoCSV(evt.target.result);
+                        setGeoCatalog(catalog);
+                        setIsGeoLoaded(true);
+                    } catch(err) {
+                        alert("Error al leer Padrón: " + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+
+            const handleManualReadingsUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                setIsSyncing(true);
+                setSyncMessage("Procesando lecturas...");
+
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    try {
+                        parseReadingsCSV(evt.target.result, geoCatalog);
+                        setIsSyncing(false);
+                        setActiveTab('tactica');
+                    } catch(err) {
+                        alert("Error al leer Lecturas: " + err.message);
+                        setIsSyncing(false);
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = null; 
+            };
+
+            const dataSemanaActual = semanaActual ? historialSemanas[semanaActual] : null;
+            const gridData = dataSemanaActual?.gridData || [];
+            const statsGlobales = dataSemanaActual?.statsGlobales || { ovitrampasRevisadas: 0, ovitrampasPositivas: 0, totalHuevos: 0, manzanasRevisadas: 0, manzanasPositivas: 0, semanaEpidemiologica: 'S/N' };
+            const datosPorSector = dataSemanaActual?.datosPorSector || [];
+            const isWeeklyLoaded = Object.keys(historialSemanas).length > 0;
+
+            const maxHuevosSemana = useMemo(() => {
+                if (!gridData || gridData.length === 0) return 250;
+                const max = gridData.reduce((acc, curr) => curr.huevos > acc ? curr.huevos : acc, 0);
+                return max > 0 ? max : 250; 
+            }, [gridData]);
+
+            const calcIPO = statsGlobales.ovitrampasRevisadas > 0 ? ((statsGlobales.ovitrampasPositivas / statsGlobales.ovitrampasRevisadas) * 100).toFixed(1) : '0.0';
+            const calcPHO = statsGlobales.ovitrampasPositivas > 0 ? (statsGlobales.totalHuevos / statsGlobales.ovitrampasPositivas).toFixed(1) : '0.0';
+            const calcPHMR = statsGlobales.manzanasRevisadas > 0 ? (statsGlobales.totalHuevos / statsGlobales.manzanasRevisadas).toFixed(1) : '0.0';
+            const calcPHMP = statsGlobales.manzanasPositivas > 0 ? (statsGlobales.totalHuevos / statsGlobales.manzanasPositivas).toFixed(1) : '0.0';
+            const calcMP = statsGlobales.manzanasRevisadas > 0 ? ((statsGlobales.manzanasPositivas / statsGlobales.manzanasRevisadas) * 100).toFixed(1) : '0.0';
+
+            const mapDataWithSectorRisk = useMemo(() => {
+                let data = gridData.map(punto => {
+                    const sectorName = `${punto.municipio} - Sector ${punto.sector}`;
+                    const sectorInfo = datosPorSector.find(s => s.nombre === sectorName);
+                    const haKey = `${punto.sector}-${punto.manzana}`;
+                    const hectareas = hectareasCatalog[haKey] || null;
+                    return { ...punto, sectorPhmr: sectorInfo ? sectorInfo.phmr : 0, sectorRiesgo: sectorInfo ? sectorInfo.riesgoNivel : 'Bajo', hectareas };
+                });
+                
+                if (riskFilter !== 'Todos') {
+                    data = data.filter(p => p.sectorRiesgo === riskFilter);
+                }
+                return data;
+            }, [gridData, datosPorSector, riskFilter, hectareasCatalog]);
+
+            const allSectorsList = useMemo(() => {
+                const set = new Set();
+                Object.values(historialSemanas).forEach(week => week.datosPorSector.forEach(s => set.add(s.nombre)));
+                return Array.from(set).sort();
+            }, [historialSemanas]);
+
+            const chartTrendData = useMemo(() => {
+                const semanasOrdenadas = Object.keys(historialSemanas).filter(k => k !== 'S/N').sort((a,b) => parseInt(a) - parseInt(b));
+                
+                let currentSectorId = '';
+                if (trendSector !== 'Global') {
+                    const sectorMatch = trendSector?.match(/sector\s+(\d+)/i);
+                    currentSectorId = sectorMatch ? sectorMatch[1] : '';
+                }
+
+                return semanasOrdenadas.map(sem => {
+                    const weekData = historialSemanas[sem];
+                    let sectorData = null;
+                    let actionInfo = null;
+
+                    if (trendSector !== 'Global') {
+                        sectorData = weekData.datosPorSector.find(s => s.nombre === trendSector);
+                        if (currentSectorId) {
+                            actionInfo = actionsCatalog[`${currentSectorId}-${sem}`];
+                        }
+                    }
+                    
+                    const phmpGlobal = weekData.statsGlobales.manzanasPositivas > 0
+                        ? parseFloat((weekData.statsGlobales.totalHuevos / weekData.statsGlobales.manzanasPositivas).toFixed(1))
+                        : null;
+
+                    return {
+                        semana: `SE ${sem}`,
+                        PHMR_Global: weekData.statsGlobales.phmrGlobal,
+                        PHMR_Sector: sectorData ? sectorData.phmr : null,
+                        PHMR_Historico: HISTORICO_PHMR_ANIO_PASADO[sem] || null, 
+                        PHMP_2025: phmpGlobal,
+                        PHMP_2024: HISTORICO_PHMP_2024[sem] || null,
+                        hasAction: !!actionInfo,
+                        accionInfo: actionInfo
+                    };
+                });
+            }, [historialSemanas, trendSector, actionsCatalog]);
+
+            const descargarMapaImagen = async () => {
+                if (mapContainerRef.current) {
+                    try {
+                        const canvas = await html2canvas(mapContainerRef.current, {
+                            useCORS: true, 
+                            allowTaint: true, 
+                            backgroundColor: '#020617', 
+                            scale: 2,
+                            x: 0,
+                            y: 0,
+                            scrollX: 0,
+                            scrollY: 0,
+                            windowWidth: document.documentElement.offsetWidth,
+                            windowHeight: document.documentElement.offsetHeight
+                        });
+                        const link = document.createElement("a");
+                        link.href = canvas.toDataURL("image/png");
+                        link.download = `Mapa_Riesgo_Georreferenciado_SE${statsGlobales.semanaEpidemiologica}.png`;
+                        link.click();
+                    } catch (err) { 
+                        alert("No se pudo capturar la imagen. Algunos estilos de mapa (como Satélite o Calles) bloquean la descarga por derechos de autor. Cambia el mapa a 'Noche' o 'Día' e intenta de nuevo."); 
+                    }
+                }
+            };
+
+            const descargarGraficoTendencias = async () => {
+                if (chartContainerRef.current) {
+                    try {
+                        const canvas = await html2canvas(chartContainerRef.current, { backgroundColor: '#0f172a' });
+                        const link = document.createElement("a");
+                        link.href = canvas.toDataURL("image/png");
+                        link.download = `Tendencias_PHMR_${trendSector.replace(/\s/g, '_')}.png`;
+                        link.click();
+                    } catch (e) { alert("Error al descargar gráfico. Intenta de nuevo."); }
+                }
+            };
+
+            const descargarAccionTactica = (tipoAccion, nivelesRiesgo, filename, soloPositivas) => {
+                let puntosAfectados = mapDataWithSectorRisk.filter(p => nivelesRiesgo.includes(p.sectorRiesgo));
+                if (soloPositivas) puntosAfectados = puntosAfectados.filter(p => p.huevos > 0);
+
+                if (puntosAfectados.length === 0) {
+                    const motivo = soloPositivas ? 'positivas' : 'para el nivel de riesgo seleccionado';
+                    alert(`No se detectaron manzanas ${motivo} en la SE ${statsGlobales.semanaEpidemiologica} para ejecutar esta acción táctica.`);
+                    return;
+                }
+
+                let csvContent = "data:text/csv;charset=utf-8,";
+                csvContent += `ORDEN DE TRABAJO: ${tipoAccion} - SE ${statsGlobales.semanaEpidemiologica}\n\n`;
+                csvContent += "Ovitrampa,Municipio,Sector,Manzana,Hectareas,Latitud,Longitud,Huevos,Nivel Riesgo Sector\n";
+
+                puntosAfectados.forEach(p => {
+                    csvContent += `${p.id},${p.municipio},${p.sector},${p.manzana},${p.hectareas || 'N/A'},${p.y},${p.x},${p.huevos},${p.sectorRiesgo}\n`;
+                });
+
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `${filename}_SE${statsGlobales.semanaEpidemiologica}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            const enfocarSectorEnMapa = (nombreSector) => {
+                setSectorToFocus(nombreSector);
+                setMapViewMode('puntos');
+            };
+
+            const mainContainerClasses = isFullscreen 
+                ? "fixed inset-0 z-[9999] bg-slate-950 p-2 sm:p-4 flex flex-col" 
+                : "flex-1 bg-slate-900/50 p-3 sm:p-4 rounded-2xl border border-slate-800 backdrop-blur-sm flex flex-col h-[500px] xl:h-full relative";
+
+            return (
+                <div className="h-screen w-full bg-slate-950 text-slate-200 font-sans flex flex-col selection:bg-cyan-500 selection:text-white overflow-hidden">
+                
+                {/* --- BARRA DE NAVEGACIÓN --- */}
+                {!isFullscreen && (
+                    <nav className="w-full bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 py-2 sm:py-3 z-50 shrink-0 shadow-lg">
+                        <div className="flex items-center gap-2 sm:gap-3 shrink-0 mr-4 sm:mr-6">
+                            <div className="p-1.5 sm:p-2 bg-cyan-500/10 rounded-lg border border-cyan-500/20">
+                                <i className="fa-solid fa-bug text-cyan-400 text-lg sm:text-xl"></i>
+                            </div>
+                            <div>
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+                                    <h1 className="text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 tracking-wider whitespace-nowrap"> VECTORES</h1>
+                                    <span className={`border text-[8px] sm:text-[10px] px-1.5 py-0.5 rounded-full flex items-center gap-1 font-bold shadow-sm w-fit mt-0.5 sm:mt-0 ${manualMode ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'}`}>
+                                        <i className={`fa-solid ${manualMode ? 'fa-folder-open' : isSyncing ? 'fa-arrows-rotate animate-spin' : 'fa-check'}`}></i> {manualMode ? 'Modo Manual' : isSyncing ? 'Sincronizando...' : 'Online'}
+                                    </span>
+                                </div>
+                                <p className="text-[9px] sm:text-[10px] text-slate-500 uppercase font-bold hidden sm:block whitespace-nowrap mt-0.5"> OVITRAMPAS </p>
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto w-full no-scrollbar pb-1">
+                            <NavButton icon={<i className="fa-solid fa-database"></i>} label="Datos" active={activeTab === 'upload'} onClick={() => setActiveTab('upload')} />
+                            <NavButton icon={<i className="fa-solid fa-shield-halved"></i>} label="Táctica" active={activeTab === 'tactica'} onClick={() => setActiveTab('tactica')} disabled={!isWeeklyLoaded} />
+                            <NavButton icon={<i className="fa-solid fa-chart-line"></i>} label="Tendencias" active={activeTab === 'tendencias'} onClick={() => setActiveTab('tendencias')} disabled={!isWeeklyLoaded} />
+                            <NavButton icon={<i className="fa-solid fa-calculator"></i>} label="Métricas" active={activeTab === 'metricas'} onClick={() => setActiveTab('metricas')} disabled={!isWeeklyLoaded} />
+                            <NavButton icon={<i className="fa-solid fa-earth-americas"></i>} label="Geomapa" active={activeTab === 'radar'} onClick={() => setActiveTab('radar')} disabled={!isWeeklyLoaded} />
+                        </div>
+                    </nav>
+                )}
+
+                <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 relative z-0">
+                    {!isFullscreen && (
+                        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
+                    )}
+
+                    {!isFullscreen && isWeeklyLoaded && (
+                        <header className="mb-4 sm:mb-6 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 max-w-7xl mx-auto">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <div className="text-slate-400 text-xs sm:text-sm font-medium flex items-center gap-2 bg-slate-900 border border-slate-800 px-2 sm:px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap">
+                                    <i className="fa-solid fa-layer-group text-cyan-400"></i> {Object.keys(historialSemanas).filter(k=>k!=='S/N').length} Semanas
+                                </div>
+                                <div className="flex items-center gap-2 bg-indigo-900/30 border border-indigo-500/30 px-2 sm:px-3 py-1.5 rounded-lg">
+                                    <span className="text-[10px] sm:text-xs text-indigo-300 font-bold uppercase whitespace-nowrap">Analizando:</span>
+                                    <select 
+                                        className="bg-transparent text-white text-sm font-bold outline-none cursor-pointer"
+                                        value={semanaActual}
+                                        onChange={(e) => setSemanaActual(e.target.value)}
+                                    >
+                                        {Object.keys(historialSemanas).filter(k=>k!=='S/N').sort((a,b) => parseInt(b) - parseInt(a)).map(sem => (
+                                            <option key={sem} value={sem} className="bg-slate-900">Semana {sem}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="bg-slate-900 border border-slate-800 rounded-lg px-3 sm:px-4 py-2 flex items-center gap-3 sm:gap-4 text-xs sm:text-sm shadow-md shrink-0 w-full md:w-auto overflow-x-auto no-scrollbar">
+                                <div className="whitespace-nowrap"><span className="text-slate-500 block text-[10px] sm:text-xs">Universo</span><span className="text-cyan-400 font-bold">{statsGlobales.ovitrampasRevisadas} Revisadas</span></div>
+                                <div className="w-px h-6 bg-slate-800 shrink-0"></div>
+                                <div className="whitespace-nowrap"><span className="text-slate-500 block text-[10px] sm:text-xs">Tot. Huevecillos</span><span className="text-orange-400 font-bold">{statsGlobales.totalHuevos.toLocaleString()}</span></div>
+                            </div>
+                        </header>
+                    )}
+
+                    <div className={`relative z-10 mx-auto pb-10 ${isFullscreen ? 'w-full h-full max-w-none pb-0' : 'max-w-7xl'}`}>
+                    
+                    {!isFullscreen && activeTab === 'upload' && (
+                        <div className="max-w-4xl mx-auto mt-4 animate-fade-in flex flex-col items-center justify-center min-h-[50vh]">
+                            <div className="bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-xl text-center relative overflow-hidden w-full max-w-2xl">
+                                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none"></div>
+                                
+                                {!manualMode ? (
+                                    <>
+                                        <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">Conexión Google Sheets</h2>
+                                        <p className="text-slate-400 text-xs sm:text-sm mb-8">El sistema se está comunicando con tu base de datos en vivo.</p>
+
+                                        {isSyncing ? (
+                                            <div className="flex flex-col items-center justify-center text-emerald-400 animate-pulse">
+                                                <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                                                <p className="font-bold text-sm">{syncMessage}</p>
+                                            </div>
+                                        ) : syncError ? (
+                                            <div className="flex flex-col items-center justify-center text-rose-400">
+                                                <i className="fa-solid fa-triangle-exclamation text-[40px] sm:text-[48px] mb-4"></i>
+                                                <p className="font-bold mb-3 px-2 sm:px-4 text-xs sm:text-sm text-white">{syncError}</p>
+                                                <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mt-4">
+                                                    <button onClick={fetchGoogleSheetsData} className="px-4 sm:px-6 py-2 sm:py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-white font-bold transition text-xs sm:text-sm">Reintentar</button>
+                                                    <button onClick={() => setManualMode(true)} className="px-4 sm:px-6 py-2 sm:py-2.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-white font-bold transition shadow-lg flex items-center gap-2 text-xs sm:text-sm"><i className="fa-solid fa-folder-open"></i> Pasar a Modo Manual</button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col items-center justify-center text-emerald-400">
+                                                <i className="fa-solid fa-circle-check text-[40px] sm:text-[48px] mb-4"></i>
+                                                <p className="font-bold mb-6 text-sm sm:text-base">¡Datos Sincronizados!</p>
+                                                <button onClick={() => setActiveTab('tendencias')} className="px-5 sm:px-6 py-2.5 sm:py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-white font-bold transition shadow-lg flex items-center gap-2 text-sm">
+                                                    <i className="fa-solid fa-chart-line"></i> Abrir Tendencias
+                                                </button>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="flex justify-between items-center mb-6">
+                                            <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-white text-left">Carga Manual</h2>
+                                            <button onClick={() => setManualMode(false)} className="text-[10px] sm:text-xs text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition font-bold border border-cyan-500/20"><i className="fa-solid fa-rotate-left"></i> Online</button>
+                                        </div>
+                                        
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 relative z-10">
+                                            <div className={`border-2 border-dashed rounded-2xl p-4 sm:p-6 text-center transition-all duration-300 relative group ${isGeoLoaded ? 'border-emerald-500 bg-emerald-950/20' : 'border-slate-700 hover:border-cyan-400/50 hover:bg-slate-800/50'}`}>
+                                                {isGeoLoaded ? (
+                                                <div className="flex flex-col items-center justify-center h-full text-emerald-400">
+                                                    <i className="fa-solid fa-circle-check mb-2 sm:mb-3 text-[36px] sm:text-[48px]"></i>
+                                                    <h3 className="font-bold text-sm sm:text-lg">Padrón Cargado</h3>
+                                                    <p className="text-[10px] sm:text-xs text-emerald-500/70">{Object.keys(geoCatalog).length} coordenadas</p>
+                                                </div>
+                                                ) : (
+                                                <>
+                                                    <input type="file" accept=".csv" onChange={handleManualGeoUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" title="Subir Coordenadas Fijas" />
+                                                    <div className="flex flex-col items-center text-slate-400 pointer-events-none">
+                                                        <div className="p-2 sm:p-3 bg-slate-800 rounded-full mb-2 sm:mb-3 group-hover:bg-cyan-900/50 transition-all text-cyan-400"><i className="fa-solid fa-location-dot text-[24px] sm:text-[32px]"></i></div>
+                                                        <h3 className="text-sm sm:text-lg font-bold text-white">1. Padrón Ovitrampas</h3>
+                                                    </div>
+                                                </>
+                                                )}
+                                            </div>
+
+                                            <div className={`border-2 border-dashed rounded-2xl p-4 sm:p-6 text-center transition-all duration-300 relative group ${!isGeoLoaded ? 'opacity-50 grayscale pointer-events-none border-slate-800' : isSyncing ? 'border-cyan-500 bg-cyan-950/30' : 'border-cyan-700 hover:border-cyan-400 hover:bg-slate-800/50 cursor-pointer'}`}>
+                                                {isSyncing ? (
+                                                <div className="flex flex-col items-center justify-center h-full text-cyan-400 animate-pulse">
+                                                    <div className="w-8 h-8 sm:w-10 sm:h-10 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-2 sm:mb-3"></div>
+                                                </div>
+                                                ) : (
+                                                <>
+                                                    <input type="file" accept=".csv" onChange={handleManualReadingsUpload} disabled={!isGeoLoaded} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" title="Subir Lecturas" />
+                                                    <div className="flex flex-col items-center pointer-events-none">
+                                                        <div className="p-2 sm:p-3 bg-slate-800 rounded-full mb-2 sm:mb-3 group-hover:bg-cyan-900/50 transition-all text-cyan-400"><i className="fa-solid fa-file-csv text-[24px] sm:text-[32px]"></i></div>
+                                                        <h3 className="text-sm sm:text-lg font-bold text-white">2. Subir Lecturas</h3>
+                                                    </div>
+                                                </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {!isFullscreen && activeTab === 'tactica' && (
+                        <div className="space-y-4 sm:space-y-6 animate-fade-in pb-8">
+                        <div className="bg-gradient-to-r from-rose-900/50 to-slate-900 p-4 sm:p-6 rounded-2xl border border-rose-500/30 flex flex-col md:flex-row items-start md:items-center gap-4 sm:gap-6">
+                            <div className="p-3 sm:p-4 bg-rose-500/20 rounded-full shrink-0"><i className="fa-solid fa-shield-virus text-rose-400 animate-pulse text-[32px] sm:text-[40px]"></i></div>
+                            <div>
+                            <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-white mb-1">Centro de Mando y Despliegue de Vectores</h2>
+                            <p className="text-rose-200 text-xs sm:text-sm">Las rutas se generan basándose en el nivel de PHMR de la SE {statsGlobales.semanaEpidemiologica}. Haz clic en los botones para descargar las coordenadas GPS.</p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                            <TacticalCard title="Tratamiento Focalizado" priority="Sectores de Riesgo Bajo" target="Exclusivo en Manzanas Positivas" icon={<i className="fa-solid fa-bullseye text-[24px] sm:text-[28px]"></i>} colorTheme="cyan" action="Ruta Focalizada (CSV)" onClick={() => descargarAccionTactica('TRATAMIENTO FOCALIZADO', ['Bajo'], 'Rutas_Focalizadas', true)} />
+                            <TacticalCard title="Operativo de Barrido" priority="Riesgo Alto (Dispersión)" target="100% de Manzanas del Sector" icon={<i className="fa-solid fa-route text-[24px] sm:text-[28px]"></i>} colorTheme="orange" action="Rutas de Barrido (CSV)" onClick={() => descargarAccionTactica('OPERATIVO DE BARRIDO', ['Alto'], 'Rutas_Barrido', false)} />
+                            <TacticalCard title="Intervención Integral" priority="Riesgo Crítico (Brote inminente)" target="Cobertura Total (Físico/Químico)" icon={<i className="fa-solid fa-users-viewfinder text-[24px] sm:text-[28px]"></i>} colorTheme="rose" action="Despliegue Integral (CSV)" onClick={() => descargarAccionTactica('INTERVENCION INTEGRAL', ['Crítico'], 'Despliegue_Integral', false)} />
+                        </div>
+                        </div>
+                    )}
+
+                    {!isFullscreen && activeTab === 'tendencias' && (
+                        <div className="space-y-4 sm:space-y-6 animate-fade-in pb-8">
+                            <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 shadow-lg relative">
+                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-rose-500/20 rounded-lg text-rose-400"><i className="fa-solid fa-map-location-dot text-lg sm:text-xl"></i></div>
+                                        <div>
+                                            <h3 className="text-base sm:text-xl font-bold text-white">Impacto de Acciones Operativas por Sector</h3>
+                                            <p className="text-[10px] sm:text-sm text-slate-400">Compara el comportamiento del PHMR y PHMP (Huevos/Manzana Positiva) contra acciones y años anteriores.</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 w-full md:w-auto">
+                                        <div className="flex items-center gap-2 sm:gap-3 bg-slate-950 p-1.5 sm:p-2 rounded-lg border border-slate-700 w-full md:w-auto">
+                                            <i className="fa-solid fa-filter text-slate-500 pl-2 sm:pl-3"></i>
+                                            <select className="bg-transparent text-white font-bold text-xs sm:text-sm outline-none cursor-pointer w-full md:w-64 truncate py-1" value={trendSector} onChange={(e) => setTrendSector(e.target.value)}>
+                                                <option value="Global" className="bg-slate-900 font-black text-cyan-400">🌍 PROMEDIO GLOBAL (SIN SECTOR)</option>
+                                                {allSectorsList.map(sec => <option key={sec} value={sec} className="bg-slate-900">{sec}</option>)}
+                                            </select>
+                                        </div>
+                                        <button onClick={descargarGraficoTendencias} className="w-full sm:w-auto flex justify-center items-center gap-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-[10px] sm:text-xs font-bold px-3 py-2 sm:py-2.5 rounded-lg border border-slate-700 transition-colors shadow-sm whitespace-nowrap">
+                                            <i className="fa-solid fa-download"></i> Descargar Gráfico
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {Object.keys(historialSemanas).filter(k=>k!=='S/N').length < 2 ? (
+                                    <div className="h-[250px] sm:h-[300px] flex flex-col items-center justify-center text-slate-500 bg-slate-950/50 rounded-xl border border-slate-800 border-dashed">
+                                        <i className="fa-solid fa-chart-line text-[32px] mb-3 opacity-50"></i>
+                                        <p className="text-center px-4 text-xs sm:text-sm">Se requieren al menos 2 semanas de datos para mostrar la comparativa operativa.</p>
+                                    </div>
+                                ) : (
+                                    <div className="h-[350px] sm:h-[450px] w-full mt-4 sm:mt-8 relative" ref={chartContainerRef}>
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <LineChart data={chartTrendData} margin={{ top: 30, right: 10, left: 10, bottom: 25 }}>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                                                <XAxis 
+                                                    dataKey="semana" 
+                                                    stroke="#64748b" 
+                                                    tick={{fill: '#94a3b8', fontSize: 10}} 
+                                                    axisLine={false} 
+                                                    tickLine={false} 
+                                                    label={{ value: 'Semana Epidemiológica', position: 'insideBottom', offset: -20, fill: '#94a3b8', fontSize: 12, fontWeight: 'bold' }}
+                                                />
+                                                <YAxis 
+                                                    stroke="#64748b" 
+                                                    tick={{fill: '#94a3b8', fontSize: 10}} 
+                                                    axisLine={false} 
+                                                    tickLine={false} 
+                                                    label={{ value: 'Promedio (PHMR / PHMP)', angle: -90, position: 'insideLeft', offset: 10, fill: '#94a3b8', fontSize: 12, fontWeight: 'bold', style: { textAnchor: 'middle' } }}
+                                                />
+                                                <RechartsTooltip content={<CustomTrendTooltip />} cursor={{ stroke: '#334155', strokeWidth: 2, strokeDasharray: '5 5' }} />
+                                                <Legend verticalAlign="top" height={36} wrapperStyle={{ paddingBottom: '20px', fontSize: '12px' }}/>
+                                                
+                                                <Line 
+                                                    type="monotone" 
+                                                    dataKey="PHMR_Global" 
+                                                    name="PHMR Promedio Global (2025)" 
+                                                    stroke={trendSector === 'Global' ? '#06b6d4' : '#64748b'} 
+                                                    strokeWidth={trendSector === 'Global' ? 4 : 2} 
+                                                    strokeDasharray={trendSector === 'Global' ? undefined : '5 5'} 
+                                                    dot={trendSector === 'Global' ? {r: 4, strokeWidth: 2} : false} 
+                                                />
+                                                
+                                                {trendSector !== 'Global' && (
+                                                    <Line 
+                                                        type="monotone" 
+                                                        dataKey="PHMR_Sector" 
+                                                        name={`PHMR del ${trendSector.includes('-') ? trendSector.split('-')[1].trim() : trendSector}`} 
+                                                        stroke="#f43f5e" 
+                                                        strokeWidth={4} 
+                                                        dot={<CustomTrendDot />} 
+                                                        activeDot={{r: 0}} 
+                                                    />
+                                                )}
+
+                                                <Line 
+                                                    type="monotone" 
+                                                    dataKey="PHMR_Historico" 
+                                                    name="PHMR Año Pasado (2024)" 
+                                                    stroke="#475569" 
+                                                    strokeWidth={2} 
+                                                    strokeDasharray="3 4" 
+                                                    dot={false} 
+                                                    activeDot={{r: 4}} 
+                                                    opacity={0.6} 
+                                                />
+
+                                                <Line 
+                                                    type="monotone" 
+                                                    dataKey="PHMP_2025" 
+                                                    name="PHMP Promedio Global (2025)" 
+                                                    stroke="#a855f7" 
+                                                    strokeWidth={3} 
+                                                    dot={trendSector === 'Global' ? {r: 4, strokeWidth: 2} : false} 
+                                                />
+
+                                                <Line 
+                                                    type="monotone" 
+                                                    dataKey="PHMP_2024" 
+                                                    name="PHMP Año Pasado (2024)" 
+                                                    stroke="#10b981" 
+                                                    strokeWidth={2} 
+                                                    strokeDasharray="3 4" 
+                                                    dot={false} 
+                                                    activeDot={{r: 4}} 
+                                                />
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {!isFullscreen && activeTab === 'metricas' && (
+                        <div className="space-y-4 sm:space-y-6 animate-fade-in pb-8">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                                <IndicatorCard title="IPO" name="Porcentaje de Ovitrampa Positiva" value={`${calcIPO}%`} formula="(Ovitrampas Positivas / Ovitrampas Revisadas) x 100" explanation="Dispersión territorial del vector." colorTheme="rose" />
+                                <IndicatorCard title="PHO" name="Promedio de Huevos por Ovitrampa" value={calcPHO} formula="(Total de Huevos / Número de Ovitrampas Positivas)" explanation="Densidad reproductiva de hembras grávidas." colorTheme="orange" />
+                                <IndicatorCard title="PHMR" name="Promedio de Huevos por Manzana" value={calcPHMR} formula="(Total de Huevos por Manzana / Manzanas Revisadas)" explanation="Riesgo Relativo de Transmisión global en la ciudad." colorTheme="amber" />
+                                <IndicatorCard title="PHMP" name="Promedio de Huevos por Manzanas Positivas" value={calcPHMP} formula="(Total de Huevos por Manzana / Manzanas Positivas)" explanation="Intensidad de reproducción concentrada en los focos." colorTheme="emerald" />
+                                <IndicatorCard title="%MP" name="Porcentaje de Manzanas Positivas" value={`${calcMP}%`} formula="(Manzanas Positivas / Manzanas Revisadas) X 100" explanation="Extensión de riesgo geográfico." colorTheme="cyan" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* VISTA 6: RADAR MAPA REAL */}
+                    {activeTab === 'radar' && (
+                        <div className={`flex flex-col xl:flex-row gap-4 sm:gap-6 animate-fade-in ${isFullscreen ? 'h-full w-full' : 'h-[calc(100vh-180px)] min-h-[600px] pb-8'}`}>
+                        
+                        <div className={mainContainerClasses}>
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 sm:mb-4 gap-3 sm:gap-4 shrink-0">
+                                <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2"><i className="fa-solid fa-earth-americas text-cyan-400"></i> Cartografía Táctica</h2>
+                                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                                    
+                                    <div className="flex items-center gap-2 bg-slate-950 p-1 rounded-lg border border-slate-700 shadow-md">
+                                        <i className="fa-solid fa-layer-group text-slate-400 pl-2 text-xs"></i>
+                                        <select value={mapStyle} onChange={(e) => setMapStyle(e.target.value)} className="bg-transparent text-white text-[10px] sm:text-xs font-bold outline-none cursor-pointer pr-2 py-1">
+                                            <option value="oscuro" className="bg-slate-900">Noche</option>
+                                            <option value="claro" className="bg-slate-900">Día</option>
+                                            <option value="satelite" className="bg-slate-900">Satélite</option>
+                                            <option value="calles" className="bg-slate-900">Calles y Colonias</option>
+                                        </select>
+                                    </div>
+
+                                    {mapViewMode === 'puntos' && (
+                                        <div className="flex bg-slate-950 border border-slate-700 rounded-lg p-0.5 gap-0.5 shadow-md">
+                                            <button onClick={() => setRiskFilter('Todos')} className={`px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-md transition-all ${riskFilter==='Todos'?'bg-slate-800 text-white shadow-sm':'text-slate-400 hover:bg-slate-900'}`}>Global</button>
+                                            <button onClick={() => setRiskFilter('Crítico')} className={`px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-md transition-all flex items-center gap-1 ${riskFilter==='Crítico'?'bg-rose-500/20 text-rose-400 border border-rose-500/50 shadow-sm':'text-slate-400 hover:bg-slate-900 border border-transparent'}`} title="Focalizar sólo en Sectores Críticos"><i className="fa-solid fa-fire"></i> <span className="hidden sm:inline">Focos Rojos</span></button>
+                                        </div>
+                                    )}
+
+                                    {mapViewMode === 'puntos' && (
+                                        <div className="flex gap-2">
+                                            <button onClick={descargarMapaImagen} className="flex-1 sm:flex-none justify-center px-2 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold transition-colors bg-emerald-600 text-white hover:bg-emerald-500 shadow-md flex items-center gap-1.5">
+                                                <i className="fa-solid fa-camera"></i> <span className="hidden sm:inline">Foto</span>
+                                            </button>
+                                            <button onClick={() => setIsFullscreen(!isFullscreen)} className="flex-1 sm:flex-none justify-center px-2 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold transition-colors bg-indigo-600 text-white hover:bg-indigo-500 shadow-md flex items-center gap-1.5">
+                                                <i className={`fa-solid ${isFullscreen ? 'fa-compress' : 'fa-expand'}`}></i> <span className="hidden sm:inline">{isFullscreen ? 'Salir' : 'Pantalla Completa'}</span>
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    <div className="flex bg-slate-950 border border-slate-700 rounded-lg p-0.5 gap-0.5 shadow-md">
+                                        <button onClick={() => setMapViewMode('puntos')} className={`px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-md transition-colors ${mapViewMode === 'puntos' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-900'}`}>GPS</button>
+                                        <button onClick={() => setMapViewMode('colonias')} className={`px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-md transition-colors ${mapViewMode === 'colonias' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-900'}`}>Tabla</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {mapViewMode === 'puntos' ? (
+                                <div ref={mapContainerRef} className="flex-1 w-full bg-slate-950 rounded-xl border border-slate-800 relative z-0 overflow-hidden shadow-inner">
+                                    <div className="absolute top-2 sm:top-4 right-2 sm:right-4 z-[400] bg-[#e5e5e5] text-slate-800 p-2 sm:p-2.5 rounded-lg shadow-xl pointer-events-none flex flex-col w-24 sm:w-32 border border-slate-300">
+                                        <span className="text-[9px] sm:text-[11px] font-bold mb-1.5 sm:mb-2 text-center text-slate-700 leading-tight">Número de Huevos</span>
+                                        <div className="flex h-24 sm:h-32 gap-2 sm:gap-3 items-center justify-center">
+                                            <div className="w-2.5 sm:w-3.5 h-full rounded shadow-inner" style={{ background: 'linear-gradient(to top, transparent 0%, #4a0082 20%, #c80064 40%, #ff0000 60%, #ff8c00 80%, #ffff88 100%)' }}></div>
+                                            <div className="flex flex-col justify-between text-[9px] sm:text-[11px] font-bold h-full py-0 text-slate-600">
+                                                <span>{Math.round(maxHuevosSemana)}</span>
+                                                <span>{Math.round(maxHuevosSemana * 0.8)}</span>
+                                                <span>{Math.round(maxHuevosSemana * 0.6)}</span>
+                                                <span>{Math.round(maxHuevosSemana * 0.4)}</span>
+                                                <span>{Math.round(maxHuevosSemana * 0.2)}</span>
+                                                <span>0</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <MapaInteractivo data={mapDataWithSectorRisk} onMarkerClick={setSelectedHotspot} mapStyle={mapStyle} isFullscreen={isFullscreen} maxHuevos={maxHuevosSemana} sectorToFocus={sectorToFocus} />
+                                </div>
+                            ) : (
+                                <div className="h-full overflow-y-auto bg-slate-900/50 rounded-xl border border-slate-800">
+                                    <table className="w-full text-left border-collapse relative z-10">
+                                        <thead>
+                                            <tr className="border-b border-slate-700 text-slate-400 text-[10px] sm:text-xs sticky top-0 bg-slate-900 shadow-md z-20">
+                                                <th className="p-2 sm:p-3 font-semibold">Sector / Colonia</th>
+                                                <th className="p-2 sm:p-3 font-semibold text-center hidden md:table-cell">Revisadas</th>
+                                                <th className="p-2 sm:p-3 font-semibold text-center text-rose-400">Positivas</th>
+                                                <th className="p-2 sm:p-3 font-semibold text-center text-orange-400 hidden sm:table-cell">Huevos</th>
+                                                <th className="p-2 sm:p-3 font-semibold text-center text-amber-400 bg-amber-900/20">PHMR Sector</th>
+                                                <th className="p-2 sm:p-3 font-semibold text-center">Nivel</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-800/50 text-[10px] sm:text-xs">
+                                            {datosPorSector.map((sector, idx) => (
+                                                <tr key={idx} className="hover:bg-slate-800/50 transition-colors cursor-pointer group" onClick={() => enfocarSectorEnMapa(sector.nombre)} title="Ver en el mapa">
+                                                    <td className="p-2 sm:p-3 font-medium text-white relative">
+                                                        <div className="flex items-center gap-2">
+                                                            <i className="fa-solid fa-location-crosshairs text-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity absolute left-0"></i>
+                                                            <div className="text-xs sm:text-base group-hover:pl-4 transition-all">{sector.nombre}</div>
+                                                        </div>
+                                                        <div className="mt-1 flex flex-wrap gap-1 sm:gap-1.5 group-hover:pl-4 transition-all">
+                                                            <span className="text-[8px] sm:text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Top:</span>
+                                                            {sector.topManzanas && sector.topManzanas.map((tm, i) => (
+                                                                <span key={i} className="text-[8px] sm:text-[10px] bg-rose-500/10 text-rose-300 border border-rose-500/30 px-1 sm:px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap">
+                                                                    Mzn {tm.manzana} <span className="font-bold opacity-80">({tm.huevos} H)</span>
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-2 sm:p-3 text-center text-slate-300 hidden md:table-cell align-middle">{sector.leidas}</td>
+                                                    <td className="p-2 sm:p-3 text-center font-bold text-rose-400 align-middle">{sector.positivas}</td>
+                                                    <td className="p-2 sm:p-3 text-center font-bold text-orange-400 hidden sm:table-cell align-middle">{sector.huevos}</td>
+                                                    <td className="p-2 sm:p-3 text-center font-bold text-amber-400 bg-amber-900/10 align-middle">{sector.phmr}</td>
+                                                    <td className="p-2 sm:p-3 text-center align-middle">
+                                                        <span className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-[8px] sm:text-[10px] font-bold uppercase ${sector.riesgoNivel === 'Crítico' ? 'bg-rose-500/20 text-rose-400' : sector.riesgoNivel === 'Alto' ? 'bg-orange-500/20 text-orange-400' : 'bg-cyan-500/20 text-cyan-400'}`}>{sector.riesgoNivel}</span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+
+                        {!isFullscreen && (
+                            <div className="w-full xl:w-96 flex flex-col gap-4 shrink-0">
+                            {selectedHotspot && mapViewMode === 'puntos' ? (
+                                <div className="bg-slate-900 p-4 sm:p-6 rounded-2xl border border-cyan-500/30 shadow-[0_0_30px_rgba(6,182,212,0.1)] animate-fade-in">
+                                <div className="flex items-start justify-between mb-3 sm:mb-4">
+                                    <h3 className="text-lg sm:text-xl font-bold text-white break-words">{selectedHotspot.id}</h3>
+                                    <span className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase shrink-0 ${selectedHotspot.sectorRiesgo === 'Crítico' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/50' : selectedHotspot.sectorRiesgo === 'Alto' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/50' : 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/50'}`}>
+                                    Riesgo: {selectedHotspot.sectorRiesgo}
+                                    </span>
+                                </div>
+                                <p className="text-slate-400 text-xs sm:text-sm mb-4 sm:mb-6 flex items-center gap-2"><i className="fa-solid fa-location-dot"></i> S:{selectedHotspot.sector} | M:{selectedHotspot.manzana} {selectedHotspot.hectareas ? `| Ha: ${selectedHotspot.hectareas}` : ''}</p>
+                                <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
+                                    <StatBox label="Huevos Trampa" value={selectedHotspot.huevos} />
+                                    <StatBox label="PHMR Sectorial" value={selectedHotspot.sectorPhmr} isAlert={selectedHotspot.sectorRiesgo === 'Crítico'} />
+                                </div>
+                                </div>
+                            ) : (
+                                <div className="bg-slate-900/50 p-4 sm:p-6 rounded-2xl border border-slate-800 h-[250px] sm:h-[380px] flex flex-col items-center justify-center text-center text-slate-500 border-dashed">
+                                <i className="fa-solid fa-map-location-dot text-[32px] sm:text-[48px] mb-3 sm:mb-4 opacity-30"></i>
+                                <p className="px-2 sm:px-4 text-xs sm:text-sm">{mapViewMode === 'puntos' ? 'Selecciona una ovitrampa en el mapa satelital para ver la táctica recomendada.' : 'La tabla muestra la densidad de huevos consolidada por Sector.'}</p>
+                                </div>
+                            )}
+                            </div>
+                        )}
+                        </div>
+                    )}
+                    </div>
+                </main>
+                </div>
+            );
+        }
+
+        // --- SUBCOMPONENTES UI REUTILIZABLES ---
+        function NavButton({ icon, label, active, onClick, disabled }) {
+            return (
+                <button onClick={disabled ? null : onClick} className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all duration-300 relative shrink-0 ${disabled ? 'opacity-30 cursor-not-allowed text-slate-600' : active ? 'text-cyan-400 bg-slate-800 border border-slate-700 shadow-md' : 'text-slate-400 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent'}`}>
+                    <div className={`${active ? 'drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]' : ''}`}>{icon}</div>
+                    <span className="text-xs sm:text-sm font-semibold whitespace-nowrap">{label}</span>
+                </button>
+            );
+        }
+
+        function StatBox({ label, value, isAlert }) {
+            return (
+                <div className={`p-2 sm:p-3 rounded-xl border ${isAlert ? 'bg-rose-500/10 border-rose-500/30' : 'bg-slate-800/50 border-slate-700'}`}>
+                <p className="text-[10px] sm:text-xs text-slate-400 mb-0.5 sm:mb-1 font-medium uppercase tracking-wider">{label}</p><p className={`text-lg sm:text-xl font-black truncate ${isAlert ? 'text-rose-400' : 'text-white'}`}>{value}</p>
+                </div>
+            );
+        }
+
+        function IndicatorCard({ title, name, value, formula, explanation, colorTheme }) {
+            const themes = { rose: 'bg-rose-500/10 border-rose-500/30 text-rose-400 from-rose-900/40', orange: 'bg-orange-500/10 border-orange-500/30 text-orange-400 from-orange-900/40', amber: 'bg-amber-500/10 border-amber-500/30 text-amber-400 from-amber-900/40', emerald: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 from-emerald-900/40', cyan: 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 from-cyan-900/40' };
+            const themeClass = themes[colorTheme] || themes.cyan;
+            return (
+                <div className={`bg-slate-900 border rounded-2xl p-4 sm:p-6 relative overflow-hidden group hover:bg-gradient-to-br ${themeClass} transition-all duration-300`}>
+                <div className="flex justify-between items-start mb-3 sm:mb-4 gap-2">
+                    <div><h3 className="text-xl sm:text-2xl font-black text-white">{title}</h3><p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-70 mt-1 leading-tight">{name}</p></div>
+                    <div className="text-2xl sm:text-3xl font-black drop-shadow-md shrink-0">{value}</div>
+                </div>
+                <div className="mb-0 bg-slate-950/50 p-2 sm:p-3 rounded-lg border border-slate-800 flex items-start sm:items-center gap-2 sm:gap-3">
+                    <i className="fa-solid fa-calculator opacity-50 shrink-0 text-[14px] sm:text-[18px] mt-0.5 sm:mt-0"></i><span className="text-[9px] sm:text-[10px] font-mono text-slate-300 break-words leading-tight">{formula}</span>
+                </div>
+                </div>
+            );
+        }
+
+        function TacticalCard({ title, priority, target, icon, colorTheme, action, onClick }) {
+            const themes = { 
+                rose: { bgIcon: 'bg-rose-500/20 text-rose-400', badge: 'bg-rose-500/20 text-rose-400 border-rose-500/30', glow: 'bg-rose-500/10', btnHover: 'hover:bg-rose-600 hover:border-rose-500' }, 
+                orange: { bgIcon: 'bg-orange-500/20 text-orange-400', badge: 'bg-orange-500/20 text-orange-400 border-orange-500/30', glow: 'bg-orange-500/10', btnHover: 'hover:bg-orange-600 hover:border-orange-500' }, 
+                cyan: { bgIcon: 'bg-cyan-500/20 text-cyan-400', badge: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', glow: 'bg-cyan-500/10', btnHover: 'hover:bg-cyan-600 hover:border-cyan-500' }
+            };
+            const theme = themes[colorTheme] || themes.cyan;
+            return (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 relative overflow-hidden group hover:border-slate-700 transition-all">
+                <div className={`absolute -top-10 -right-10 w-24 h-24 sm:w-32 sm:h-32 blur-3xl rounded-full transition-all ${theme.glow}`}></div>
+                <div className="flex justify-between items-start mb-4 sm:mb-6 relative z-10"><div className={`p-2 sm:p-3 rounded-xl border border-transparent ${theme.bgIcon}`}>{icon}</div><span className={`px-2 py-1 rounded border text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${theme.badge} max-w-[50%] text-right leading-tight`}>{priority}</span></div>
+                <div className="relative z-10"><h3 className="text-base sm:text-lg font-bold text-white mb-2">{title}</h3><p className="text-xs sm:text-sm text-slate-400 mb-4 sm:mb-6 flex items-center gap-2 font-medium"><i className="fa-solid fa-crosshairs text-[14px] sm:text-[16px]"></i> {target}</p><button onClick={onClick} className={`w-full py-2.5 sm:py-3 rounded-xl text-white font-bold transition-all shadow-lg text-xs sm:text-sm bg-slate-800 border border-slate-700 ${theme.btnHover}`}>{action}</button></div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(
+            <ErrorBoundary>
+                <CentroInteligenciaVectorial />
+            </ErrorBoundary>
+        );
+    </script>
+</body>
+</html>
