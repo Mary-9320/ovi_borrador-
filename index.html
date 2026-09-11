@@ -4,33 +4,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Ovitrampas JS6 </title>
-    
+
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-    
+
     <script crossorigin src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-is@18.2.0/umd/react-is.production.min.js"></script>
-    
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    
+
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-    
+
     <script src="https://unpkg.com/@babel/standalone@7.23.0/babel.min.js"></script>
-    
+
     <script src="https://unpkg.com/recharts@2.1.9/umd/Recharts.js"></script>
 
     <style>
         body { margin: 0; padding: 0; background-color: #020617; color: #e2e8f0; overflow-x: hidden; }
-        
+
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
-        
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
@@ -46,7 +46,7 @@
         /* --- ESTILOS DE HOTSPOTS RADIALES --- */
         .hotspot-marker {
             border-radius: 50%;
-            pointer-events: none; 
+            pointer-events: none;
         }
         .hotspot-crítico {
             background: radial-gradient(circle, rgba(244,63,94,1) 0%, rgba(244,63,94,0.6) 40%, rgba(244,63,94,0) 70%);
@@ -98,7 +98,7 @@
                         </div>
                     );
                 }
-                return this.props.children; 
+                return this.props.children;
             }
         }
 
@@ -118,15 +118,6 @@
             "51": 45.45, "52": 46.48, "53": 77.23
         };
 
-        // --- DICCIONARIO PHMP (PROMEDIO DE HUEVOS POR MANZANA POSITIVA) 2024 ---
-        const HISTORICO_PHMP_2024 = {
-            "1": 39.83, "2": 39.29, "3": 30.89, "4": 31.07, "5": 33.02, "6": 24.26, "7": 27.68, "8": 32.75, "9": 44.76, "10": 51.65,
-            "11": 92.30, "12": 88.77, "13": 54.31, "14": 109.28, "15": 212.18, "16": 162.95, "17": 111.15, "18": 117.23, "19": 286.55, "20": 260.01,
-            "21": 200.58, "22": 58.82, "23": 60.90, "24": 222.21, "25": 209.91, "26": 105.77, "27": 224.61, "28": 320.59, "29": 305.19, "30": 311.67,
-            "31": 253.78, "32": 268.77, "33": 167.72, "34": 121.72, "35": 91.15, "36": 54.33, "37": 110.82, "38": 225.71, "39": 168.19, "40": 259.93,
-            "41": 208.27, "42": 169.24, "43": 163.13, "44": 172.64, "45": 279.44, "46": 206.29
-        };
-
         const { useState, useEffect, useMemo, useRef } = React;
         const { ScatterChart, Scatter, ZAxis, XAxis, YAxis, Tooltip: RechartsTooltip, ResponsiveContainer, Cell, LineChart, Line, AreaChart, Area, CartesianGrid, Legend } = window.Recharts;
 
@@ -134,14 +125,14 @@
         const CustomTrendDot = (props) => {
             const { cx, cy, payload, dataKey } = props;
             if (!payload) return null;
-            
+
             if (dataKey === "PHMR_Sector" && payload.hasAction && payload.accionInfo) {
                 const actionName = payload.accionInfo.accion.toLowerCase();
                 const isTermo = actionName.includes('termo');
-                const color = isTermo ? '#f97316' : '#a855f7'; 
+                const color = isTermo ? '#f97316' : '#a855f7';
                 const letter = isTermo ? 'T' : 'N';
                 const appNumber = payload.accionInfo.aplicacion;
-                
+
                 return (
                     <g>
                         <circle cx={cx} cy={cy} r={12} fill={color} stroke="#020617" strokeWidth={2} />
@@ -150,7 +141,7 @@
                     </g>
                 );
             }
-            
+
             if (dataKey === "PHMR_Sector" && payload.PHMR_Sector !== null) {
                 return <circle cx={cx} cy={cy} r={6} fill="#f43f5e" stroke="#020617" strokeWidth={2} />;
             }
@@ -170,7 +161,7 @@
                                 </p>
                             )
                         ))}
-                        
+
                         {data.hasAction && data.accionInfo && (
                             <div className="mt-3 pt-2 border-t border-slate-700 bg-slate-800/80 p-2.5 rounded-lg border-l-4 border-l-cyan-400">
                                 <p className="text-cyan-400 font-bold mb-1.5"><i className="fa-solid fa-truck-fast"></i> Acción Operativa</p>
@@ -201,9 +192,9 @@
                 if (!mapInstance.current && mapRef.current) {
                     mapInstance.current = L.map(mapRef.current, {
                         zoomControl: true,
-                        attributionControl: false 
+                        attributionControl: false
                     }).setView([25.68, -100.18], 13);
-                    
+
                     markerGroupInstance.current = L.layerGroup().addTo(mapInstance.current);
                 }
 
@@ -227,23 +218,24 @@
 
             useEffect(() => {
                 if (!mapInstance.current) return;
-                
+
                 if (tileLayerInstance.current) {
                     mapInstance.current.removeLayer(tileLayerInstance.current);
                 }
 
-                let url = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-                let bgColor = '#020617'; 
+                // --- MAPAS BASE 100% GRATUITOS (Esri), SIN NECESIDAD DE API KEY ---
+                let url = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+                let bgColor = '#020617';
 
                 if (mapStyle === 'claro') {
-                    url = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-                    bgColor = '#f8fafc'; 
+                    url = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+                    bgColor = '#f8fafc';
                 } else if (mapStyle === 'satelite') {
                     url = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-                    bgColor = '#111111'; 
+                    bgColor = '#111111';
                 } else if (mapStyle === 'calles') {
                     url = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-                    bgColor = '#f4f4f4'; 
+                    bgColor = '#f4f4f4';
                 }
 
                 if (mapRef.current) {
@@ -251,9 +243,9 @@
                 }
 
                 tileLayerInstance.current = L.tileLayer(url, {
-                    subdomains: 'abcd',
                     maxZoom: 19,
-                    crossOrigin: true 
+                    maxNativeZoom: 16,
+                    crossOrigin: true
                 }).addTo(mapInstance.current);
             }, [mapStyle]);
 
@@ -280,13 +272,13 @@
                     heatLayerInstance.current = null;
                 }
                 if (markerGroupInstance.current) {
-                    markerGroupInstance.current.clearLayers(); 
+                    markerGroupInstance.current.clearLayers();
                 }
 
                 if (data && data.length > 0 && mapInstance.current && markerGroupInstance.current) {
                     const bounds = L.latLngBounds();
                     const heatData = [];
-                    
+
                     data.forEach(punto => {
                         if (punto.y && punto.x) {
                             heatData.push([punto.y, punto.x, punto.huevos]);
@@ -310,14 +302,14 @@
                             `;
                             marker.bindPopup(popupContent);
                             marker.on('click', () => { if(onMarkerClick) onMarkerClick(punto); });
-                            
+
                             if (!sectorToFocus) bounds.extend([punto.y, punto.x]);
                         }
                     });
-                    
+
                     const createAndAddHeatLayer = () => {
                         if (!isMounted || !mapInstance.current) return;
-                        
+
                         const size = mapInstance.current.getSize();
                         if (size.x === 0 || size.y === 0) {
                             setTimeout(createAndAddHeatLayer, 100);
@@ -332,9 +324,9 @@
                             radius: 25,
                             blur: 35,
                             maxZoom: 15,
-                            max: maxHuevos > 0 ? maxHuevos : 1, 
+                            max: maxHuevos > 0 ? maxHuevos : 1,
                             gradient: {
-                                0.2: '#4a0082', 0.4: '#c80064', 0.6: '#ff0000', 0.8: '#ff8c00', 1.0: '#ffff88'  
+                                0.2: '#4a0082', 0.4: '#c80064', 0.6: '#ff0000', 0.8: '#ff8c00', 1.0: '#ffff88'
                             }
                         }).addTo(mapInstance.current);
 
@@ -356,13 +348,13 @@
 
         // --- SISTEMA PRINCIPAL ---
         function CentroInteligenciaVectorial() {
-            const [activeTab, setActiveTab] = useState('upload'); 
-            
-            const [geoCatalog, setGeoCatalog] = useState({}); 
-            const [hectareasCatalog, setHectareasCatalog] = useState({}); 
-            const [actionsCatalog, setActionsCatalog] = useState({}); 
+            const [activeTab, setActiveTab] = useState('upload');
+
+            const [geoCatalog, setGeoCatalog] = useState({});
+            const [hectareasCatalog, setHectareasCatalog] = useState({});
+            const [actionsCatalog, setActionsCatalog] = useState({});
             const [isGeoLoaded, setIsGeoLoaded] = useState(false);
-            
+
             const [isSyncing, setIsSyncing] = useState(true);
             const [syncMessage, setSyncMessage] = useState('Iniciando sincronización...');
             const [syncError, setSyncError] = useState(null);
@@ -370,15 +362,15 @@
 
             const [mapStyle, setMapStyle] = useState('oscuro');
             const [riskFilter, setRiskFilter] = useState('Todos');
-            const [isFullscreen, setIsFullscreen] = useState(false); 
+            const [isFullscreen, setIsFullscreen] = useState(false);
 
             const [historialSemanas, setHistorialSemanas] = useState({});
             const [semanaActual, setSemanaActual] = useState(null);
 
             const [selectedHotspot, setSelectedHotspot] = useState(null);
-            const [mapViewMode, setMapViewMode] = useState('puntos'); 
+            const [mapViewMode, setMapViewMode] = useState('puntos');
             const [sectorToFocus, setSectorToFocus] = useState(null);
-            
+
             const [trendSector, setTrendSector] = useState('Global');
 
             const mapContainerRef = useRef(null);
@@ -398,10 +390,10 @@
             const fetchGoogleSheetsData = async () => {
                 setIsSyncing(true);
                 setSyncError(null);
-                
+
                 try {
                     setSyncMessage('Descargando bases de datos en paralelo...');
-                    
+
                     const [actText, haText, geoText, dataText] = await Promise.all([
                         fetchSafe(ACTIONS_URL),
                         fetchSafe(HECTARES_URL),
@@ -412,22 +404,22 @@
                     if (!geoText || !dataText) {
                         throw new Error("No se pudo acceder a los datos base (Padrón o Lecturas). El documento puede estar restringido o vacío.");
                     }
-                    
+
                     setSyncMessage('Procesando datos epidemiológicos...');
 
                     setTimeout(() => {
                         try {
                             if(actText) setActionsCatalog(parseActionsCSV(actText));
                             if(haText) setHectareasCatalog(parseHectaresCSV(haText));
-                            
+
                             const catalog = parseGeoCSV(geoText);
                             setGeoCatalog(catalog);
                             setIsGeoLoaded(true);
 
                             parseReadingsCSV(dataText, catalog);
-                            
+
                             setIsSyncing(false);
-                            setTimeout(() => setActiveTab('tendencias'), 100); 
+                            setTimeout(() => setActiveTab('tendencias'), 100);
                         } catch(e) {
                             console.error(e);
                             setSyncError("Error al procesar el archivo CSV: " + e.message);
@@ -450,10 +442,10 @@
 
             // --- PARSERS DE CSV CON EXPRESIÓN REGULAR SEGURA ---
             const parseActionsCSV = (csvText) => {
-                const cleanText = csvText.replace(/[\r]/g, ''); 
+                const cleanText = csvText.replace(/[\r]/g, '');
                 const rows = cleanText.split('\n');
                 if(rows.length <= 1) return {};
-                
+
                 let headerRowIndex = 0;
                 for(let i=0; i<Math.min(30, rows.length); i++){
                     const rowLower = rows[i].toLowerCase();
@@ -461,14 +453,14 @@
                         headerRowIndex = i; break;
                     }
                 }
-                
+
                 const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
                 const secIdx = headers.findIndex(h => h === 'sector' || h.includes('sector'));
                 const semIdx = headers.findIndex(h => h === 'semana' || h.includes('semana') || h === 'se' || h.includes('epidemiologica'));
                 const actIdx = headers.findIndex(h => h.includes('accion') || h.includes('tipo') || h.includes('actividad') || h.includes('nebu'));
                 const appIdx = headers.findIndex(h => h.includes('aplicacion') || h.includes('num') || h.includes('vuelta') || h.includes('ciclo'));
                 const muniIdx = headers.findIndex(h => h.includes('municipio') || h.includes('localidad'));
-                
+
                 const catalog = {};
                 if (secIdx !== -1 && semIdx !== -1) {
                     for(let i = headerRowIndex + 1; i < rows.length; i++) {
@@ -480,9 +472,9 @@
                                 const semanaRaw = cols[semIdx];
                                 const sector = isNaN(parseInt(sectorRaw, 10)) ? sectorRaw : parseInt(sectorRaw, 10).toString();
                                 const semana = isNaN(parseInt(semanaRaw, 10)) ? semanaRaw : parseInt(semanaRaw, 10).toString();
-                                
+
                                 const rawAction = actIdx !== -1 ? (cols[actIdx] || '').toLowerCase() : '';
-                                let accion = 'Nebulización'; 
+                                let accion = 'Nebulización';
                                 if (rawAction.includes('termo')) {
                                     accion = 'Termonebulización';
                                 } else if (rawAction.includes('nebu')) {
@@ -490,9 +482,9 @@
                                 } else if (rawAction !== '') {
                                     accion = rawAction.charAt(0).toUpperCase() + rawAction.slice(1);
                                 }
-                                
+
                                 const aplicacion = appIdx !== -1 ? (cols[appIdx] || '1') : '1';
-                                
+
                                 if(sector && semana) {
                                     catalog[`${sector}-${semana}`] = { accion, aplicacion };
                                 }
@@ -507,7 +499,7 @@
                 const cleanText = csvText.replace(/[\r]/g, '');
                 const rows = cleanText.split('\n');
                 if(rows.length <= 1) return {};
-                
+
                 let headerRowIndex = 0;
                 for(let i=0; i<Math.min(30, rows.length); i++){
                     const rowLower = rows[i].toLowerCase();
@@ -515,12 +507,12 @@
                         headerRowIndex = i; break;
                     }
                 }
-                
+
                 const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
                 const secIdx = headers.findIndex(h => h.includes('sector'));
                 const mznIdx = headers.findIndex(h => h.includes('manzana') || h.includes('mzn'));
                 const haIdx = headers.findIndex(h => h.includes('hectarea') || h.includes('hectárea') || h.includes('ha') || h.includes('superficie'));
-                
+
                 const catalog = {};
                 if (secIdx !== -1 && mznIdx !== -1 && haIdx !== -1) {
                     for(let i = headerRowIndex + 1; i < rows.length; i++) {
@@ -529,11 +521,11 @@
                             const sectorRaw = cols[secIdx];
                             const manzanaRaw = cols[mznIdx];
                             const haRaw = cols[haIdx];
-                            
+
                             const sector = isNaN(parseInt(sectorRaw, 10)) ? sectorRaw : parseInt(sectorRaw, 10).toString();
                             const manzana = isNaN(parseInt(manzanaRaw, 10)) ? manzanaRaw : parseInt(manzanaRaw, 10).toString();
                             const ha = parseFloat(haRaw);
-                            
+
                             if(sector && manzana && !isNaN(ha)) {
                                 catalog[`${sector}-${manzana}`] = ha;
                             }
@@ -557,11 +549,11 @@
                 const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
                 const xIdx = headers.findIndex(h => h === 'pocision_x' || h === 'posicion_x' || h === 'x' || h.includes('long'));
                 const yIdx = headers.findIndex(h => h === 'pocision_y' || h === 'posicion_y' || h === 'y' || h.includes('lat'));
-                
+
                 let oviIdx = headers.findIndex(h => h === 'ovitrampa');
                 if (oviIdx === -1) oviIdx = headers.findIndex(h => h.includes('ovitrampa'));
                 if (oviIdx === -1) oviIdx = headers.findIndex(h => h.includes('clave'));
-                
+
                 const catalog = {};
                 for(let i = headerRowIndex + 1; i < rows.length; i++) {
                     const cols = splitCSVRowSafe(rows[i]);
@@ -570,7 +562,7 @@
                         const id = isNaN(parseInt(rawId, 10)) ? rawId : parseInt(rawId, 10).toString();
                         const x = parseFloat((cols[xIdx] || '').replace(',', '.'));
                         const y = parseFloat((cols[yIdx] || '').replace(',', '.'));
-                        
+
                         if(id && !isNaN(x) && !isNaN(y)) catalog[id] = { x, y };
                     }
                 }
@@ -581,7 +573,7 @@
                 const cleanText = csvText.replace(/[\r]/g, '');
                 const rows = cleanText.split('\n');
                 if(rows.length <= 1) throw new Error("El archivo de Lecturas está vacío.");
-                
+
                 let headerRowIndex = -1;
                 for (let i = 0; i < Math.min(30, rows.length); i++) {
                     const rowLower = rows[i].toLowerCase();
@@ -596,7 +588,7 @@
                 }
 
                 const headers = splitCSVRowSafe(rows[headerRowIndex]).map(h => h.toLowerCase());
-                
+
                 const oviIdx = headers.findIndex(h => h === 'ovitrampa');
                 const huevosIdx = headers.findIndex(h => h === 'huevecillos');
                 const sectorIdx = headers.findIndex(h => h === 'sector');
@@ -612,12 +604,12 @@
                         const rawId = cols[oviIdx];
                         const id = isNaN(parseInt(rawId, 10)) ? rawId : parseInt(rawId, 10).toString();
                         const huevosStr = cols[huevosIdx];
-                        
+
                         if(!id || huevosStr === undefined || huevosStr === '') continue;
-                        
+
                         const huevos = parseInt(huevosStr, 10);
                         if(isNaN(huevos)) continue;
-                        
+
                         const semanaRaw = semIdx !== -1 ? cols[semIdx] : 'S/N';
                         const semana = (semanaRaw && semanaRaw !== '') ? semanaRaw : 'S/N';
 
@@ -628,7 +620,7 @@
                         }
 
                         const weekObj = weeksData[semana];
-                        
+
                         weekObj.leidas++;
                         if (huevos > 0) weekObj.positivas++;
                         weekObj.totalHuevos += huevos;
@@ -636,7 +628,7 @@
                         const sectorRaw = sectorIdx !== -1 ? cols[sectorIdx] : 'S/N';
                         const manzanaRaw = mznIdx !== -1 ? cols[mznIdx] : 'S/N';
                         const muni = muniIdx !== -1 ? cols[muniIdx] : 'Sector';
-                        
+
                         const sector = isNaN(parseInt(sectorRaw, 10)) ? sectorRaw : parseInt(sectorRaw, 10).toString();
                         const manzana = isNaN(parseInt(manzanaRaw, 10)) ? manzanaRaw : parseInt(manzanaRaw, 10).toString();
 
@@ -669,13 +661,13 @@
 
                     const datosSectorArray = Object.values(weekObj.sectoresTracker).map(s => {
                         const pho = s.positivas > 0 ? (s.huevos / s.positivas).toFixed(1) : 0;
-                        const phmr = s.manzanasSet.size > 0 ? (s.huevos / s.manzanasSet.size).toFixed(1) : 0; 
+                        const phmr = s.manzanasSet.size > 0 ? (s.huevos / s.manzanasSet.size).toFixed(1) : 0;
                         const riesgo = parseFloat(phmr) > 50 ? 'Crítico' : parseFloat(phmr) > 20 ? 'Alto' : 'Bajo';
-                        
+
                         const topManzanas = Array.from(s.manzanasSet).map(mzn => {
                             const mznKey = `${s.sector}-${mzn}`;
                             return { manzana: mzn, huevos: weekObj.manzanasTracker[mznKey].huevos };
-                        }).sort((a,b) => b.huevos - a.huevos).slice(0, 3); 
+                        }).sort((a,b) => b.huevos - a.huevos).slice(0, 3);
 
                         return { ...s, pho: parseFloat(pho), phmr: parseFloat(phmr), riesgoNivel: riesgo, manzanasUnicas: s.manzanasSet.size, topManzanas };
                     }).sort((a, b) => b.phmr - a.phmr);
@@ -724,7 +716,7 @@
             const handleManualReadingsUpload = (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                
+
                 setIsSyncing(true);
                 setSyncMessage("Procesando lecturas...");
 
@@ -740,7 +732,7 @@
                     }
                 };
                 reader.readAsText(file);
-                e.target.value = null; 
+                e.target.value = null;
             };
 
             const dataSemanaActual = semanaActual ? historialSemanas[semanaActual] : null;
@@ -752,7 +744,7 @@
             const maxHuevosSemana = useMemo(() => {
                 if (!gridData || gridData.length === 0) return 250;
                 const max = gridData.reduce((acc, curr) => curr.huevos > acc ? curr.huevos : acc, 0);
-                return max > 0 ? max : 250; 
+                return max > 0 ? max : 250;
             }, [gridData]);
 
             const calcIPO = statsGlobales.ovitrampasRevisadas > 0 ? ((statsGlobales.ovitrampasPositivas / statsGlobales.ovitrampasRevisadas) * 100).toFixed(1) : '0.0';
@@ -769,7 +761,7 @@
                     const hectareas = hectareasCatalog[haKey] || null;
                     return { ...punto, sectorPhmr: sectorInfo ? sectorInfo.phmr : 0, sectorRiesgo: sectorInfo ? sectorInfo.riesgoNivel : 'Bajo', hectareas };
                 });
-                
+
                 if (riskFilter !== 'Todos') {
                     data = data.filter(p => p.sectorRiesgo === riskFilter);
                 }
@@ -784,7 +776,7 @@
 
             const chartTrendData = useMemo(() => {
                 const semanasOrdenadas = Object.keys(historialSemanas).filter(k => k !== 'S/N').sort((a,b) => parseInt(a) - parseInt(b));
-                
+
                 let currentSectorId = '';
                 if (trendSector !== 'Global') {
                     const sectorMatch = trendSector?.match(/sector\s+(\d+)/i);
@@ -802,18 +794,12 @@
                             actionInfo = actionsCatalog[`${currentSectorId}-${sem}`];
                         }
                     }
-                    
-                    const phmpGlobal = weekData.statsGlobales.manzanasPositivas > 0
-                        ? parseFloat((weekData.statsGlobales.totalHuevos / weekData.statsGlobales.manzanasPositivas).toFixed(1))
-                        : null;
 
                     return {
                         semana: `SE ${sem}`,
                         PHMR_Global: weekData.statsGlobales.phmrGlobal,
                         PHMR_Sector: sectorData ? sectorData.phmr : null,
-                        PHMR_Historico: HISTORICO_PHMR_ANIO_PASADO[sem] || null, 
-                        PHMP_2025: phmpGlobal,
-                        PHMP_2024: HISTORICO_PHMP_2024[sem] || null,
+                        PHMR_Historico: HISTORICO_PHMR_ANIO_PASADO[sem] || null,
                         hasAction: !!actionInfo,
                         accionInfo: actionInfo
                     };
@@ -824,9 +810,9 @@
                 if (mapContainerRef.current) {
                     try {
                         const canvas = await html2canvas(mapContainerRef.current, {
-                            useCORS: true, 
-                            allowTaint: true, 
-                            backgroundColor: '#020617', 
+                            useCORS: true,
+                            allowTaint: true,
+                            backgroundColor: '#020617',
                             scale: 2,
                             x: 0,
                             y: 0,
@@ -839,8 +825,8 @@
                         link.href = canvas.toDataURL("image/png");
                         link.download = `Mapa_Riesgo_Georreferenciado_SE${statsGlobales.semanaEpidemiologica}.png`;
                         link.click();
-                    } catch (err) { 
-                        alert("No se pudo capturar la imagen. Algunos estilos de mapa (como Satélite o Calles) bloquean la descarga por derechos de autor. Cambia el mapa a 'Noche' o 'Día' e intenta de nuevo."); 
+                    } catch (err) {
+                        alert("No se pudo capturar la imagen. Algunos estilos de mapa (como Satélite o Calles) bloquean la descarga por derechos de autor. Cambia el mapa a 'Noche' o 'Día' e intenta de nuevo.");
                     }
                 }
             };
@@ -889,13 +875,13 @@
                 setMapViewMode('puntos');
             };
 
-            const mainContainerClasses = isFullscreen 
-                ? "fixed inset-0 z-[9999] bg-slate-950 p-2 sm:p-4 flex flex-col" 
+            const mainContainerClasses = isFullscreen
+                ? "fixed inset-0 z-[9999] bg-slate-950 p-2 sm:p-4 flex flex-col"
                 : "flex-1 bg-slate-900/50 p-3 sm:p-4 rounded-2xl border border-slate-800 backdrop-blur-sm flex flex-col h-[500px] xl:h-full relative";
 
             return (
                 <div className="h-screen w-full bg-slate-950 text-slate-200 font-sans flex flex-col selection:bg-cyan-500 selection:text-white overflow-hidden">
-                
+
                 {/* --- BARRA DE NAVEGACIÓN --- */}
                 {!isFullscreen && (
                     <nav className="w-full bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 py-2 sm:py-3 z-50 shrink-0 shadow-lg">
@@ -913,7 +899,7 @@
                                 <p className="text-[9px] sm:text-[10px] text-slate-500 uppercase font-bold hidden sm:block whitespace-nowrap mt-0.5"> OVITRAMPAS </p>
                             </div>
                         </div>
-                        
+
                         <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto w-full no-scrollbar pb-1">
                             <NavButton icon={<i className="fa-solid fa-database"></i>} label="Datos" active={activeTab === 'upload'} onClick={() => setActiveTab('upload')} />
                             <NavButton icon={<i className="fa-solid fa-shield-halved"></i>} label="Táctica" active={activeTab === 'tactica'} onClick={() => setActiveTab('tactica')} disabled={!isWeeklyLoaded} />
@@ -937,7 +923,7 @@
                                 </div>
                                 <div className="flex items-center gap-2 bg-indigo-900/30 border border-indigo-500/30 px-2 sm:px-3 py-1.5 rounded-lg">
                                     <span className="text-[10px] sm:text-xs text-indigo-300 font-bold uppercase whitespace-nowrap">Analizando:</span>
-                                    <select 
+                                    <select
                                         className="bg-transparent text-white text-sm font-bold outline-none cursor-pointer"
                                         value={semanaActual}
                                         onChange={(e) => setSemanaActual(e.target.value)}
@@ -957,12 +943,12 @@
                     )}
 
                     <div className={`relative z-10 mx-auto pb-10 ${isFullscreen ? 'w-full h-full max-w-none pb-0' : 'max-w-7xl'}`}>
-                    
+
                     {!isFullscreen && activeTab === 'upload' && (
                         <div className="max-w-4xl mx-auto mt-4 animate-fade-in flex flex-col items-center justify-center min-h-[50vh]">
                             <div className="bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-xl text-center relative overflow-hidden w-full max-w-2xl">
                                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-emerald-500/10 blur-3xl rounded-full pointer-events-none"></div>
-                                
+
                                 {!manualMode ? (
                                     <>
                                         <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">Conexión Google Sheets</h2>
@@ -998,7 +984,7 @@
                                             <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-white text-left">Carga Manual</h2>
                                             <button onClick={() => setManualMode(false)} className="text-[10px] sm:text-xs text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition font-bold border border-cyan-500/20"><i className="fa-solid fa-rotate-left"></i> Online</button>
                                         </div>
-                                        
+
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 relative z-10">
                                             <div className={`border-2 border-dashed rounded-2xl p-4 sm:p-6 text-center transition-all duration-300 relative group ${isGeoLoaded ? 'border-emerald-500 bg-emerald-950/20' : 'border-slate-700 hover:border-cyan-400/50 hover:bg-slate-800/50'}`}>
                                                 {isGeoLoaded ? (
@@ -1066,7 +1052,7 @@
                                         <div className="p-2 bg-rose-500/20 rounded-lg text-rose-400"><i className="fa-solid fa-map-location-dot text-lg sm:text-xl"></i></div>
                                         <div>
                                             <h3 className="text-base sm:text-xl font-bold text-white">Impacto de Acciones Operativas por Sector</h3>
-                                            <p className="text-[10px] sm:text-sm text-slate-400">Compara el comportamiento del PHMR y PHMP (Huevos/Manzana Positiva) contra acciones y años anteriores.</p>
+                                            <p className="text-[10px] sm:text-sm text-slate-400">Compara el comportamiento del PHMR contra las Nebulizaciones (N) y Termonebulizaciones (T).</p>
                                         </div>
                                     </div>
                                     <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 w-full md:w-auto">
@@ -1093,76 +1079,56 @@
                                         <ResponsiveContainer width="100%" height="100%">
                                             <LineChart data={chartTrendData} margin={{ top: 30, right: 10, left: 10, bottom: 25 }}>
                                                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                                                <XAxis 
-                                                    dataKey="semana" 
-                                                    stroke="#64748b" 
-                                                    tick={{fill: '#94a3b8', fontSize: 10}} 
-                                                    axisLine={false} 
-                                                    tickLine={false} 
+                                                <XAxis
+                                                    dataKey="semana"
+                                                    stroke="#64748b"
+                                                    tick={{fill: '#94a3b8', fontSize: 10}}
+                                                    axisLine={false}
+                                                    tickLine={false}
                                                     label={{ value: 'Semana Epidemiológica', position: 'insideBottom', offset: -20, fill: '#94a3b8', fontSize: 12, fontWeight: 'bold' }}
                                                 />
-                                                <YAxis 
-                                                    stroke="#64748b" 
-                                                    tick={{fill: '#94a3b8', fontSize: 10}} 
-                                                    axisLine={false} 
-                                                    tickLine={false} 
-                                                    label={{ value: 'Promedio (PHMR / PHMP)', angle: -90, position: 'insideLeft', offset: 10, fill: '#94a3b8', fontSize: 12, fontWeight: 'bold', style: { textAnchor: 'middle' } }}
+                                                <YAxis
+                                                    stroke="#64748b"
+                                                    tick={{fill: '#94a3b8', fontSize: 10}}
+                                                    axisLine={false}
+                                                    tickLine={false}
+                                                    label={{ value: 'PHMR', angle: -90, position: 'insideLeft', offset: 10, fill: '#94a3b8', fontSize: 12, fontWeight: 'bold', style: { textAnchor: 'middle' } }}
                                                 />
                                                 <RechartsTooltip content={<CustomTrendTooltip />} cursor={{ stroke: '#334155', strokeWidth: 2, strokeDasharray: '5 5' }} />
                                                 <Legend verticalAlign="top" height={36} wrapperStyle={{ paddingBottom: '20px', fontSize: '12px' }}/>
-                                                
-                                                <Line 
-                                                    type="monotone" 
-                                                    dataKey="PHMR_Global" 
-                                                    name="PHMR Promedio Global (2025)" 
-                                                    stroke={trendSector === 'Global' ? '#06b6d4' : '#64748b'} 
-                                                    strokeWidth={trendSector === 'Global' ? 4 : 2} 
-                                                    strokeDasharray={trendSector === 'Global' ? undefined : '5 5'} 
-                                                    dot={trendSector === 'Global' ? {r: 4, strokeWidth: 2} : false} 
+
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="PHMR_Global"
+                                                    name="Promedio Global Ciudad"
+                                                    stroke={trendSector === 'Global' ? '#06b6d4' : '#64748b'}
+                                                    strokeWidth={trendSector === 'Global' ? 4 : 2}
+                                                    strokeDasharray={trendSector === 'Global' ? undefined : '5 5'}
+                                                    dot={trendSector === 'Global' ? {r: 4, strokeWidth: 2} : false}
                                                 />
-                                                
+
                                                 {trendSector !== 'Global' && (
-                                                    <Line 
-                                                        type="monotone" 
-                                                        dataKey="PHMR_Sector" 
-                                                        name={`PHMR del ${trendSector.includes('-') ? trendSector.split('-')[1].trim() : trendSector}`} 
-                                                        stroke="#f43f5e" 
-                                                        strokeWidth={4} 
-                                                        dot={<CustomTrendDot />} 
-                                                        activeDot={{r: 0}} 
+                                                    <Line
+                                                        type="monotone"
+                                                        dataKey="PHMR_Sector"
+                                                        name={`PHMR del ${trendSector.includes('-') ? trendSector.split('-')[1].trim() : trendSector}`}
+                                                        stroke="#f43f5e"
+                                                        strokeWidth={4}
+                                                        dot={<CustomTrendDot />}
+                                                        activeDot={{r: 0}}
                                                     />
                                                 )}
 
-                                                <Line 
-                                                    type="monotone" 
-                                                    dataKey="PHMR_Historico" 
-                                                    name="PHMR Año Pasado (2024)" 
-                                                    stroke="#475569" 
-                                                    strokeWidth={2} 
-                                                    strokeDasharray="3 4" 
-                                                    dot={false} 
-                                                    activeDot={{r: 4}} 
-                                                    opacity={0.6} 
-                                                />
-
-                                                <Line 
-                                                    type="monotone" 
-                                                    dataKey="PHMP_2025" 
-                                                    name="PHMP Promedio Global (2025)" 
-                                                    stroke="#a855f7" 
-                                                    strokeWidth={3} 
-                                                    dot={trendSector === 'Global' ? {r: 4, strokeWidth: 2} : false} 
-                                                />
-
-                                                <Line 
-                                                    type="monotone" 
-                                                    dataKey="PHMP_2024" 
-                                                    name="PHMP Año Pasado (2024)" 
-                                                    stroke="#10b981" 
-                                                    strokeWidth={2} 
-                                                    strokeDasharray="3 4" 
-                                                    dot={false} 
-                                                    activeDot={{r: 4}} 
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="PHMR_Historico"
+                                                    name="PHMR Año Pasado"
+                                                    stroke="#475569"
+                                                    strokeWidth={2}
+                                                    strokeDasharray="3 4"
+                                                    dot={false}
+                                                    activeDot={{r: 4}}
+                                                    opacity={0.6}
                                                 />
                                             </LineChart>
                                         </ResponsiveContainer>
@@ -1187,12 +1153,12 @@
                     {/* VISTA 6: RADAR MAPA REAL */}
                     {activeTab === 'radar' && (
                         <div className={`flex flex-col xl:flex-row gap-4 sm:gap-6 animate-fade-in ${isFullscreen ? 'h-full w-full' : 'h-[calc(100vh-180px)] min-h-[600px] pb-8'}`}>
-                        
+
                         <div className={mainContainerClasses}>
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 sm:mb-4 gap-3 sm:gap-4 shrink-0">
                                 <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2"><i className="fa-solid fa-earth-americas text-cyan-400"></i> Cartografía Táctica</h2>
                                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                                    
+
                                     <div className="flex items-center gap-2 bg-slate-950 p-1 rounded-lg border border-slate-700 shadow-md">
                                         <i className="fa-solid fa-layer-group text-slate-400 pl-2 text-xs"></i>
                                         <select value={mapStyle} onChange={(e) => setMapStyle(e.target.value)} className="bg-transparent text-white text-[10px] sm:text-xs font-bold outline-none cursor-pointer pr-2 py-1">
@@ -1358,9 +1324,9 @@
         }
 
         function TacticalCard({ title, priority, target, icon, colorTheme, action, onClick }) {
-            const themes = { 
-                rose: { bgIcon: 'bg-rose-500/20 text-rose-400', badge: 'bg-rose-500/20 text-rose-400 border-rose-500/30', glow: 'bg-rose-500/10', btnHover: 'hover:bg-rose-600 hover:border-rose-500' }, 
-                orange: { bgIcon: 'bg-orange-500/20 text-orange-400', badge: 'bg-orange-500/20 text-orange-400 border-orange-500/30', glow: 'bg-orange-500/10', btnHover: 'hover:bg-orange-600 hover:border-orange-500' }, 
+            const themes = {
+                rose: { bgIcon: 'bg-rose-500/20 text-rose-400', badge: 'bg-rose-500/20 text-rose-400 border-rose-500/30', glow: 'bg-rose-500/10', btnHover: 'hover:bg-rose-600 hover:border-rose-500' },
+                orange: { bgIcon: 'bg-orange-500/20 text-orange-400', badge: 'bg-orange-500/20 text-orange-400 border-orange-500/30', glow: 'bg-orange-500/10', btnHover: 'hover:bg-orange-600 hover:border-orange-500' },
                 cyan: { bgIcon: 'bg-cyan-500/20 text-cyan-400', badge: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', glow: 'bg-cyan-500/10', btnHover: 'hover:bg-cyan-600 hover:border-cyan-500' }
             };
             const theme = themes[colorTheme] || themes.cyan;
